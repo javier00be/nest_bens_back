@@ -13,7 +13,7 @@ const orders_service_1 = require("../../application/orders.service");
 const prisma_order_repository_1 = require("../persistence/prisma-order.repository");
 const prisma_module_1 = require("../../../../prisma/prisma.module");
 const coupons_module_1 = require("../../../coupons/infrastructure/http/coupons.module");
-const products_module_1 = require("../../../products/infrastructure/http/products.module");
+const products_module_1 = require("../../../products/products.module");
 let OrdersModule = class OrdersModule {
 };
 exports.OrdersModule = OrdersModule;

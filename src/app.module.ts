@@ -11,7 +11,7 @@ import { BrandModule } from './modules/brand/infrastructure/http/brand.module';
 import { SizeModule } from './modules/size/infrastructure/http/size.module';
 import { SuppliersModule } from './modules/suppliers/infrastructure/http/suppliers.module';
 import { ClientsModule } from './modules/clients/infrastructure/http/clients.module';
-import { ProductsModule } from './modules/products/infrastructure/http/products.module';
+import { ProductsModule } from './modules/products/products.module';
 import { UsersModule } from './modules/users/infrastructure/http/users.module';
 import { OrdersModule } from './modules/orders/infrastructure/http/orders.module';
 import { TypeDocumentModule } from './modules/type-document/infrastructure/http/type-document.module';

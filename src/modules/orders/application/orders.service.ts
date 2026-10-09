@@ -1,5 +1,5 @@
 import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
-import { CreateOrderDto } from '../infrastructure/http/dto/create-order.dto';
+import type { CreateOrderInput } from './create-order.input';
 import { Order } from '../domain/order.entity';
 import { OrderItem } from '../domain/order-item.entity';
 import type { OrderRepository } from '../domain/order.repository';
@@ -17,7 +17,7 @@ export class OrdersService {
     private readonly productRepository: ProductRepository,
   ) {}
 
-  async create(dto: CreateOrderDto): Promise<unknown> {
+  async create(dto: CreateOrderInput): Promise<unknown> {
     // 1. Obtener datos de productos (precios y descuentos)
     const productIds = dto.detalles.map((d) => d.productoId);
     const uniqueProductIds = [...new Set(productIds)];

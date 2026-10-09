@@ -8,11 +8,11 @@ var __decorate = (this && this.__decorate) || function (decorators, target, key,
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.ProductsModule = void 0;
 const common_1 = require("@nestjs/common");
-const products_controller_1 = require("./products.controller");
-const products_service_1 = require("../../application/products.service");
-const prisma_product_repository_1 = require("../persistence/prisma-product.repository");
-const prisma_module_1 = require("../../../../prisma/prisma.module");
-const cloudinary_module_1 = require("../../../cloudinary/cloudinary.module");
+const products_controller_1 = require("./infrastructure/http/products.controller");
+const products_service_1 = require("./application/products.service");
+const prisma_product_repository_1 = require("./infrastructure/persistence/prisma-product.repository");
+const prisma_module_1 = require("../../prisma/prisma.module");
+const cloudinary_module_1 = require("../cloudinary/cloudinary.module");
 let ProductsModule = class ProductsModule {
 };
 exports.ProductsModule = ProductsModule;

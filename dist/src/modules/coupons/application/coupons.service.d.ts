@@ -7,9 +7,9 @@ export declare class CouponsService {
     constructor(prisma: PrismaService, couponRepository: CouponRepository);
     create(createCouponDto: CreateCouponDto): Promise<{
         id: number;
+        tipo: import("@prisma/client").$Enums.TipoCupon;
         createdAt: Date;
         updatedAt: Date;
-        tipo: import("@prisma/client").$Enums.TipoCupon;
         descripcion: string | null;
         codigo: string;
         valor: import("@prisma/client/runtime/library").Decimal;
@@ -20,9 +20,9 @@ export declare class CouponsService {
     }>;
     findAll(): Promise<{
         id: number;
+        tipo: import("@prisma/client").$Enums.TipoCupon;
         createdAt: Date;
         updatedAt: Date;
-        tipo: import("@prisma/client").$Enums.TipoCupon;
         descripcion: string | null;
         codigo: string;
         valor: import("@prisma/client/runtime/library").Decimal;
