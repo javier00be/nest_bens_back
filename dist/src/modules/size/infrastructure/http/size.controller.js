@@ -20,6 +20,7 @@ const size_service_1 = require("../../application/size.service");
 const create_size_dto_1 = require("./dto/create-size.dto");
 const update_size_dto_1 = require("./dto/update-size.dto");
 const roles_decorator_1 = require("../../../../common/decorators/roles.decorator");
+const public_decorator_1 = require("../../../../common/decorators/public.decorator");
 let SizeController = class SizeController {
     sizeService;
     constructor(sizeService) {
@@ -43,6 +44,8 @@ let SizeController = class SizeController {
 };
 exports.SizeController = SizeController;
 __decorate([
+    (0, swagger_1.ApiBearerAuth)(),
+    (0, roles_decorator_1.ErpAccess)(),
     (0, common_1.Post)(),
     openapi.ApiResponse({ status: 201, type: require("../../domain/size.entity").Size }),
     __param(0, (0, common_1.Body)()),
@@ -51,6 +54,7 @@ __decorate([
     __metadata("design:returntype", void 0)
 ], SizeController.prototype, "create", null);
 __decorate([
+    (0, public_decorator_1.Public)(),
     (0, common_1.Get)(),
     openapi.ApiResponse({ status: 200, type: [require("../../domain/size.entity").Size] }),
     __metadata("design:type", Function),
@@ -58,6 +62,7 @@ __decorate([
     __metadata("design:returntype", void 0)
 ], SizeController.prototype, "findAll", null);
 __decorate([
+    (0, public_decorator_1.Public)(),
     (0, common_1.Get)(':id'),
     openapi.ApiResponse({ status: 200, type: Object }),
     __param(0, (0, common_1.Param)('id')),
@@ -66,6 +71,8 @@ __decorate([
     __metadata("design:returntype", void 0)
 ], SizeController.prototype, "findOne", null);
 __decorate([
+    (0, swagger_1.ApiBearerAuth)(),
+    (0, roles_decorator_1.ErpAccess)(),
     (0, common_1.Patch)(':id'),
     openapi.ApiResponse({ status: 200, type: require("../../domain/size.entity").Size }),
     __param(0, (0, common_1.Param)('id')),
@@ -75,6 +82,8 @@ __decorate([
     __metadata("design:returntype", void 0)
 ], SizeController.prototype, "update", null);
 __decorate([
+    (0, swagger_1.ApiBearerAuth)(),
+    (0, roles_decorator_1.ErpAccess)(),
     (0, common_1.Delete)(':id'),
     openapi.ApiResponse({ status: 200 }),
     __param(0, (0, common_1.Param)('id')),
@@ -84,8 +93,6 @@ __decorate([
 ], SizeController.prototype, "remove", null);
 exports.SizeController = SizeController = __decorate([
     (0, swagger_1.ApiTags)('Size'),
-    (0, swagger_1.ApiBearerAuth)(),
-    (0, roles_decorator_1.ErpAccess)(),
     (0, common_1.Controller)('size'),
     __metadata("design:paramtypes", [size_service_1.SizeService])
 ], SizeController);

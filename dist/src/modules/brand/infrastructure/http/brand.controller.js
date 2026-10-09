@@ -20,6 +20,7 @@ const brand_service_1 = require("../../application/brand.service");
 const create_brand_dto_1 = require("./dto/create-brand.dto");
 const update_brand_dto_1 = require("./dto/update-brand.dto");
 const roles_decorator_1 = require("../../../../common/decorators/roles.decorator");
+const public_decorator_1 = require("../../../../common/decorators/public.decorator");
 let BrandController = class BrandController {
     brandService;
     constructor(brandService) {
@@ -43,6 +44,8 @@ let BrandController = class BrandController {
 };
 exports.BrandController = BrandController;
 __decorate([
+    (0, swagger_1.ApiBearerAuth)(),
+    (0, roles_decorator_1.ErpAccess)(),
     (0, common_1.Post)(),
     openapi.ApiResponse({ status: 201, type: require("../../domain/brand.entity").Brand }),
     __param(0, (0, common_1.Body)()),
@@ -51,6 +54,7 @@ __decorate([
     __metadata("design:returntype", void 0)
 ], BrandController.prototype, "create", null);
 __decorate([
+    (0, public_decorator_1.Public)(),
     (0, common_1.Get)(),
     openapi.ApiResponse({ status: 200, type: [require("../../domain/brand.entity").Brand] }),
     __metadata("design:type", Function),
@@ -58,6 +62,7 @@ __decorate([
     __metadata("design:returntype", void 0)
 ], BrandController.prototype, "findAll", null);
 __decorate([
+    (0, public_decorator_1.Public)(),
     (0, common_1.Get)(':id'),
     openapi.ApiResponse({ status: 200, type: Object }),
     __param(0, (0, common_1.Param)('id')),
@@ -66,6 +71,8 @@ __decorate([
     __metadata("design:returntype", void 0)
 ], BrandController.prototype, "findOne", null);
 __decorate([
+    (0, swagger_1.ApiBearerAuth)(),
+    (0, roles_decorator_1.ErpAccess)(),
     (0, common_1.Patch)(':id'),
     openapi.ApiResponse({ status: 200, type: require("../../domain/brand.entity").Brand }),
     __param(0, (0, common_1.Param)('id')),
@@ -75,6 +82,8 @@ __decorate([
     __metadata("design:returntype", void 0)
 ], BrandController.prototype, "update", null);
 __decorate([
+    (0, swagger_1.ApiBearerAuth)(),
+    (0, roles_decorator_1.ErpAccess)(),
     (0, common_1.Delete)(':id'),
     openapi.ApiResponse({ status: 200 }),
     __param(0, (0, common_1.Param)('id')),
@@ -84,8 +93,6 @@ __decorate([
 ], BrandController.prototype, "remove", null);
 exports.BrandController = BrandController = __decorate([
     (0, swagger_1.ApiTags)('Brand'),
-    (0, swagger_1.ApiBearerAuth)(),
-    (0, roles_decorator_1.ErpAccess)(),
     (0, common_1.Controller)('brand'),
     __metadata("design:paramtypes", [brand_service_1.BrandService])
 ], BrandController);
