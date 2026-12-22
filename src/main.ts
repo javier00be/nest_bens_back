@@ -5,6 +5,13 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { AppModule } from './app.module';
 
 async function bootstrap() {
+  // Sin JWT_SECRET el login firma tokens con un secreto vacío: mejor no arrancar.
+  const required = ['DATABASE_URL', 'JWT_SECRET'];
+  const missing = required.filter((k) => !process.env[k]);
+  if (missing.length) {
+    throw new Error(`Faltan variables de entorno: ${missing.join(', ')}`);
+  }
+
   // Desactivar bodyParser por defecto para poder configurarlo manualmente con límites mayores
   const app = await NestFactory.create(AppModule, {
     bodyParser: false,
