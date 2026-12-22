@@ -17,6 +17,8 @@ export interface ProductRepository {
   findAll(filters?: ProductFilters): Promise<{ data: Product[]; total: number }>;
   findById(id: number): Promise<Product | null>;
   findManyByIds(ids: number[]): Promise<Product[]>;
+  findBestSellers(limit?: number): Promise<Product[]>;
+  findRelated(productId: number, limit?: number): Promise<Product[]>;
   update(id: number, product: Partial<Product>): Promise<Product>;
   delete(id: number): Promise<void>;
 }

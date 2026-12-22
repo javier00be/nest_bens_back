@@ -31,6 +31,14 @@ export class ProductsService {
     return this.repo.findById(id);
   }
 
+  getBestSellers(limit?: number): Promise<Product[]> {
+    return this.repo.findBestSellers(limit);
+  }
+
+  getRelated(productId: number, limit?: number): Promise<Product[]> {
+    return this.repo.findRelated(productId, limit);
+  }
+
   update(id: number, product: Partial<Product>): Promise<Product> {
     return this.repo.update(id, product);
   }

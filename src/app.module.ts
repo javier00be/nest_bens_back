@@ -25,6 +25,11 @@ import { CouponsModule } from './modules/coupons/infrastructure/http/coupons.mod
 import { RecipesModule } from './modules/recipes/infrastructure/http/recipes.module';
 import { ProductionModule } from './modules/production/infrastructure/http/production.module';
 import { AddressesModule } from './modules/addresses/infrastructure/http/addresses.module';
+import { FavoritesModule } from './modules/favorites/favorites.module';
+import { ReviewsModule } from './modules/reviews/reviews.module';
+import { NotificationsModule } from './modules/notifications/notifications.module';
+
+import { BannersModule } from './modules/banners/banners.module';
 
 // Módulos migrados a Arquitectura Hexagonal (completos)
 import { AuthModule } from './modules/auth/infrastructure/http/auth.module';
@@ -33,6 +38,7 @@ import { InventoryModule } from './modules/inventory/infrastructure/http/invento
 @Module({
   imports: [
     PrismaModule,
+    BannersModule,
     // Hexagonales
     PurchasesModule,
     ItemsModule,
@@ -54,6 +60,9 @@ import { InventoryModule } from './modules/inventory/infrastructure/http/invento
     RecipesModule,
     ProductionModule,
     AddressesModule,
+    FavoritesModule,
+    ReviewsModule,
+    NotificationsModule,
     // Pendientes
     AuthModule,
     InventoryModule,

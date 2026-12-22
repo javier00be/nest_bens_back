@@ -1,9 +1,11 @@
-import { ConflictException, Inject, Injectable } from '@nestjs/common';
+import { ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
+import { PrismaService } from 'src/prisma/prisma.service';
 import type { AuthRepository } from '../domain/auth.repository';
 import type { AuthToken, AuthUser } from '../domain/auth.entity';
 import type { RegisterDto } from '../infrastructure/http/dto/register.dto';
+import type { UpdateProfileDto } from '../infrastructure/http/dto/update-profile.dto';
 
 @Injectable()
 export class AuthService {
@@ -11,6 +13,7 @@ export class AuthService {
     @Inject('AuthRepository')
     private readonly authRepo: AuthRepository,
     private readonly jwtService: JwtService,
+    private readonly prisma: PrismaService,
   ) {}
 
   /**
@@ -67,5 +70,81 @@ export class AuthService {
       access_token: this.jwtService.sign(payload),
       user: newUser,
     };
+  }
+
+  /**
+   * Obtiene el perfil completo y actualizado del usuario desde la BD.
+   */
+  async getProfile(userId: number) {
+    const user = await this.prisma.usuario.findUnique({
+      where: { id: userId },
+      include: {
+        cliente: {
+          include: {
+            tipoDocumento: true,
+          },
+        },
+      },
+    });
+
+    if (!user) throw new NotFoundException('Usuario no encontrado');
+
+    const { password: _, ...userData } = user;
+    return userData;
+  }
+
+  /**
+   * Actualiza los datos personales, documento, teléfono y foto del perfil.
+   */
+  async updateProfile(userId: number, dto: UpdateProfileDto) {
+    return this.prisma.$transaction(async (tx) => {
+      // 1. Actualizar foto en Usuario si se proporciona
+      if (dto.foto !== undefined) {
+        await tx.usuario.update({
+          where: { id: userId },
+          data: { foto: dto.foto },
+        });
+      }
+
+      // 2. Actualizar o crear Cliente asociado
+      let cliente = await tx.cliente.findUnique({ where: { usuarioId: userId } });
+      if (cliente) {
+        await tx.cliente.update({
+          where: { id: cliente.id },
+          data: {
+            ...(dto.nombre !== undefined && { nombre: dto.nombre }),
+            ...(dto.apellido !== undefined && { apellido: dto.apellido }),
+            ...(dto.telefono !== undefined && { telefono: dto.telefono }),
+            ...(dto.documento !== undefined && { documento: dto.documento }),
+            ...(dto.foto !== undefined && { foto: dto.foto }),
+          },
+        });
+      } else {
+        const user = await tx.usuario.findUnique({ where: { id: userId } });
+        await tx.cliente.create({
+          data: {
+            usuarioId: userId,
+            correo: user!.correo,
+            nombre: dto.nombre || 'Usuario',
+            apellido: dto.apellido || '',
+            telefono: dto.telefono,
+            documento: dto.documento,
+            foto: dto.foto,
+          },
+        });
+      }
+
+      const updated = await tx.usuario.findUnique({
+        where: { id: userId },
+        include: {
+          cliente: {
+            include: { tipoDocumento: true },
+          },
+        },
+      });
+
+      const { password: _, ...result } = updated!;
+      return result;
+    });
   }
 }

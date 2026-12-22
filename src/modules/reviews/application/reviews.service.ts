@@ -1,0 +1,24 @@
+import { Inject, Injectable, NotFoundException } from '@nestjs/common';
+import type { ReviewRepository, ReviewStats } from '../domain/review.repository';
+import type { Review } from '../domain/review.entity';
+import { CreateReviewDto } from '../infrastructure/http/dto/create-review.dto';
+
+@Injectable()
+export class ReviewsService {
+  constructor(
+    @Inject('ReviewRepository')
+    private readonly repo: ReviewRepository,
+  ) {}
+
+  async getReviewsForProduct(productId: number): Promise<ReviewStats> {
+    return this.repo.findByProductId(productId);
+  }
+
+  async createReview(usuarioId: number, dto: CreateReviewDto): Promise<Review> {
+    const clienteId = await this.repo.findClienteIdByUsuarioId(usuarioId);
+    if (!clienteId) {
+      throw new NotFoundException('No se encontró el cliente asociado a este usuario');
+    }
+    return this.repo.create(clienteId, dto);
+  }
+}

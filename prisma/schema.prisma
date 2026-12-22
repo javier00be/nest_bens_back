@@ -82,9 +82,11 @@ model Usuario {
   correo            String            @unique
   password          String
   rol               Rol               @default(VENDEDOR)
+  foto              String?           @db.LongText
   pedidos           Pedido[]
   ordenesProduccion OrdenProduccion[]
   cliente           Cliente?
+  notificaciones    Notificacion[]
   createdAt         DateTime          @default(now())
   updatedAt         DateTime          @updatedAt
 }
@@ -148,12 +150,21 @@ model Producto {
   detallesCompra   Detalle_Compra[]
   receta           Producto_Articulo[]  // Materiales necesarios para fabricar este producto
   ordenesProduccion OrdenProduccion[]
+  favoritos        Favorito[]
+  resenas          Resena[]
   estado           EstadoProducto       @default(ACTIVO)
   imagenes         Json?
   sku              String?              @unique
   // Descuento: SIN_DESCUENTO = sin descuento, PORCENTAJE = % sobre precio, VALOR_FIJO = monto fijo
   tipoDescuento    TipoDescuento        @default(SIN_DESCUENTO)
   valorDescuento   Decimal              @default(0.00) @db.Decimal(10, 2)
+  // Ficha técnica y multimedia
+  modelo           String?
+  entalle          String?
+  composicion      String?
+  hechoEn          String?              @default("PERÚ")
+  cuidado          String?              @db.Text
+  videoUrl         String?
   createdAt        DateTime             @default(now())
   updatedAt        DateTime             @updatedAt
 
@@ -212,8 +223,12 @@ model Cliente {
   apellido        String
   correo          String         @unique
   telefono        String?
+  foto            String?        @db.LongText
   pedidos         Pedido[]
   direcciones     Direccion[]
+  favoritos       Favorito[]
+  resenas         Resena[]
+  notificaciones  Notificacion[]
   createdAt       DateTime       @default(now())
   updatedAt       DateTime       @updatedAt
 }
@@ -299,6 +314,63 @@ model Direccion {
   esPrincipal  Boolean  @default(false)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
+}
+
+// ─────────────────────────────────────────────
+// FAVORITOS / WISHLIST (Ecommerce)
+// ─────────────────────────────────────────────
+
+model Favorito {
+  id         Int      @id @default(autoincrement())
+  clienteId  Int
+  cliente    Cliente  @relation(fields: [clienteId], references: [id], onDelete: Cascade)
+  productoId Int
+  producto   Producto @relation(fields: [productoId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+
+  @@unique([clienteId, productoId])
+  @@index([clienteId])
+  @@index([productoId])
+}
+
+// ─────────────────────────────────────────────
+// RESEÑAS Y VALORACIONES (Ecommerce)
+// ─────────────────────────────────────────────
+
+model Resena {
+  id           Int      @id @default(autoincrement())
+  productoId   Int
+  producto     Producto @relation(fields: [productoId], references: [id], onDelete: Cascade)
+  clienteId    Int
+  cliente      Cliente  @relation(fields: [clienteId], references: [id], onDelete: Cascade)
+  calificacion Int      // 1 a 5 estrellas
+  comentario   String   @db.Text
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([productoId])
+  @@index([clienteId])
+}
+
+// ─────────────────────────────────────────────
+// NOTIFICACIONES (Ecommerce + Usuario)
+// ─────────────────────────────────────────────
+
+model Notificacion {
+  id        Int      @id @default(autoincrement())
+  clienteId Int?
+  cliente   Cliente? @relation(fields: [clienteId], references: [id], onDelete: Cascade)
+  usuarioId Int?
+  usuario   Usuario? @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  titulo    String
+  mensaje   String   @db.Text
+  tipo      String   @default("INFO") // INFO, PEDIDO, PROMO, SISTEMA
+  leida     Boolean  @default(false)
+  enlace    String?
+  createdAt DateTime @default(now())
+
+  @@index([clienteId])
+  @@index([usuarioId])
 }
 
 // ─────────────────────────────────────────────

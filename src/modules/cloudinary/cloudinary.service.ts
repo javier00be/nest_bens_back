@@ -29,7 +29,7 @@ export class CloudinaryService {
   async uploadBase64(
     base64String: string,
   ): Promise<UploadApiResponse | UploadApiErrorResponse> {
-    const publicId = `prod_${Date.now()}`;
+      const publicId = `prod_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
     return cloudinary.uploader.upload(base64String, {
       public_id: publicId,
       resource_type: 'auto',

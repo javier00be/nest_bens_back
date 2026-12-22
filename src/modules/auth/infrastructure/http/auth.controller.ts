@@ -1,10 +1,11 @@
 import { ApiTags, ApiBearerAuth, ApiOperation, ApiBody, ApiResponse } from '@nestjs/swagger';
-import { Controller, Get, Post, Body, UseGuards, Request } from '@nestjs/common';
+import { Controller, Get, Post, Patch, Body, UseGuards, Request } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { AuthService } from '../../application/auth.service';
 import { Public } from '../../../../common/decorators/public.decorator';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
+import { UpdateProfileDto } from './dto/update-profile.dto';
 
 @ApiTags('Auth')
 @ApiBearerAuth()
@@ -33,11 +34,19 @@ export class AuthController {
     return this.authService.register(dto);
   }
 
-  @ApiOperation({ summary: 'Ver perfil del usuario autenticado' })
-  @ApiResponse({ status: 200, description: 'Datos del usuario del token JWT actual' })
+  @ApiOperation({ summary: 'Ver perfil completo del usuario autenticado' })
+  @ApiResponse({ status: 200, description: 'Datos completos del usuario y cliente vinculado' })
   @ApiResponse({ status: 401, description: 'Token inválido o expirado' })
   @Get('perfil')
-  getProfile(@Request() req) {
-    return req.user;
+  async getProfile(@Request() req) {
+    return this.authService.getProfile(req.user.userId);
+  }
+
+  @ApiOperation({ summary: 'Actualizar perfil del usuario autenticado' })
+  @ApiBody({ type: UpdateProfileDto })
+  @ApiResponse({ status: 200, description: 'Perfil actualizado exitosamente' })
+  @Patch('perfil')
+  async updateProfile(@Request() req, @Body() dto: UpdateProfileDto) {
+    return this.authService.updateProfile(req.user.userId, dto);
   }
 }

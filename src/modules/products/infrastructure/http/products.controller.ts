@@ -43,6 +43,18 @@ export class ProductsController {
   }
 
   @Public()
+  @Get('featured/best-sellers')
+  getBestSellers(@Query('limit') limit?: string) {
+    return this.productsService.getBestSellers(limit ? +limit : 8);
+  }
+
+  @Public()
+  @Get(':id/related')
+  getRelated(@Param('id') id: string, @Query('limit') limit?: string) {
+    return this.productsService.getRelated(+id, limit ? +limit : 8);
+  }
+
+  @Public()
   @Get(':id')
   findOne(@Param('id') id: string) {
     return this.productsService.findOne(+id);
@@ -73,32 +85,79 @@ export class ProductsController {
       },
     },
   })
-  async create(
-    @Body() createProductDto: CreateProductDto,
-    @UploadedFiles() files: Express.Multer.File[],
-  ) {
-    let imagesUrls: string[] = [];
+  private async processImages(
+    imagenes?: any[],
+    files?: Express.Multer.File[],
+  ): Promise<string[]> {
+    const urls: string[] = [];
 
     if (files && files.length > 0) {
       const results = await Promise.all(
         files.map((file) => this.cloudinaryService.uploadImage(file)),
       );
-      imagesUrls = results.map((res) => res.secure_url);
-    } else if (
-      createProductDto.imagenes &&
-      Array.isArray(createProductDto.imagenes) &&
-      createProductDto.imagenes.length > 0
-    ) {
-      const results = await Promise.all(
-        createProductDto.imagenes.map((img) =>
-          typeof img === 'string' && img.startsWith('data:image')
-            ? this.cloudinaryService.uploadBase64(img)
-            : null,
-        ),
-      );
-      imagesUrls = results.filter((res) => res !== null).map((res) => res!.secure_url);
+      results.forEach((res) => {
+        if (res && 'secure_url' in res && res.secure_url) {
+          urls.push(res.secure_url);
+        }
+      });
     }
 
+    if (imagenes && Array.isArray(imagenes) && imagenes.length > 0) {
+      const results = await Promise.all(
+        imagenes.map(async (img) => {
+          if (typeof img === 'string') {
+            if (img.startsWith('data:image')) {
+              try {
+                const res = await this.cloudinaryService.uploadBase64(img);
+                return 'secure_url' in res ? res.secure_url : null;
+              } catch (error) {
+                console.error('Error subiendo imagen base64 a Cloudinary:', error);
+                return null;
+              }
+            }
+            if (img.startsWith('http://') || img.startsWith('https://')) {
+              return img;
+            }
+          }
+          return null;
+        }),
+      );
+      results.forEach((url) => {
+        if (url) urls.push(url);
+      });
+    }
+
+    return urls;
+  }
+
+  @Post()
+  @UseInterceptors(FilesInterceptor('imagenes'))
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      properties: {
+        nombre: { type: 'string' },
+        descripcion: { type: 'string' },
+        precio: { type: 'number' },
+        categoriaId: { type: 'number' },
+        marcaId: { type: 'number' },
+        'color[]': { type: 'array', items: { type: 'string' } },
+        'tallas[]': { type: 'array', items: { type: 'string' } },
+        estado: { type: 'string', enum: ['ACTIVO', 'INACTIVO'] },
+        sku: { type: 'string' },
+        tieneDescuento: { type: 'boolean' },
+        tipoDescuento: { type: 'string', enum: ['PORCENTAJE', 'VALOR_FIJO', 'SIN_DESCUENTO'] },
+        valorDescuento: { type: 'number' },
+        imagenes: { type: 'array', items: { type: 'string', format: 'binary' } },
+      },
+    },
+  })
+  async create(
+    @Body() createProductDto: CreateProductDto,
+    @UploadedFiles() files: Express.Multer.File[],
+  ) {
+    const imagesUrls = await this.processImages(createProductDto.imagenes, files);
     createProductDto.imagenes = imagesUrls;
     return this.productsService.create(createProductDto);
   }
@@ -106,7 +165,11 @@ export class ProductsController {
   @ApiBearerAuth()
   @ErpAccess()
   @Patch(':id')
-  update(@Param('id') id: string, @Body() updateProductDto: UpdateProductDto) {
+  async update(@Param('id') id: string, @Body() updateProductDto: UpdateProductDto) {
+    if (updateProductDto.imagenes && Array.isArray(updateProductDto.imagenes)) {
+      const imagesUrls = await this.processImages(updateProductDto.imagenes);
+      updateProductDto.imagenes = imagesUrls;
+    }
     return this.productsService.update(+id, updateProductDto);
   }
 

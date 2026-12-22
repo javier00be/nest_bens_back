@@ -50,4 +50,28 @@ export class CreateProductDto {
   @IsArray()
   @IsOptional()
   imagenes?: any[];
+
+  @IsString()
+  @IsOptional()
+  modelo?: string;
+
+  @IsString()
+  @IsOptional()
+  entalle?: string;
+
+  @IsString()
+  @IsOptional()
+  composicion?: string;
+
+  @IsString()
+  @IsOptional()
+  hechoEn?: string;
+
+  @IsString()
+  @IsOptional()
+  cuidado?: string;
+
+  @IsString()
+  @IsOptional()
+  videoUrl?: string;
 }
