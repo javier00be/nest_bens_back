@@ -89,4 +89,12 @@ export class PrismaInventoryRepository implements InventoryRepository {
       orderBy: { createdAt: 'desc' },
     }) as unknown as Promise<StockMovement[]>;
   }
+
+  countMovements(inventarioId: number): Promise<number> {
+    return this.prisma.movimientoInventario.count({ where: { inventarioId } });
+  }
+
+  async remove(id: number): Promise<void> {
+    await this.prisma.inventario.delete({ where: { id } });
+  }
 }

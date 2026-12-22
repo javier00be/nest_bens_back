@@ -18,4 +18,6 @@ export interface InventoryRepository {
     notas?: string;
   }): Promise<StockMovement>;
   getMovements(inventarioId: number): Promise<StockMovement[]>;
+  countMovements(inventarioId: number): Promise<number>;
+  remove(id: number): Promise<void>;
 }
