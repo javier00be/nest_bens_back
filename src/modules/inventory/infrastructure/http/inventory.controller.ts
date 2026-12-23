@@ -1,5 +1,5 @@
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
-import { Controller, Get, Post, Body, Patch, Param } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, ParseIntPipe } from '@nestjs/common';
 import { InventoryService } from '../../application/inventory.service';
 import { CreateInventoryDto } from './dto/create-inventory.dto';
 import { UpdateInventoryDto } from './dto/update-inventory.dto';
@@ -48,5 +48,10 @@ export class InventoryController {
   @Patch(':id')
   update(@Param('id') id: string, @Body() dto: UpdateInventoryDto) {
     return this.inventoryService.update(+id, dto.stock, dto.stockMinimo, dto.precio);
+  }
+
+  @Delete(':id')
+  remove(@Param('id', ParseIntPipe) id: number) {
+    return this.inventoryService.remove(id);
   }
 }

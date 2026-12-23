@@ -54,4 +54,22 @@ export class InventoryService {
   getMovements(inventarioId: number) {
     return this.repo.getMovements(inventarioId);
   }
+
+  /**
+   * Elimina un registro de inventario solo si no tiene stock ni historial.
+   * Si ya tuvo movimientos, se conserva para no perder el kardex: en ese caso
+   * lo correcto es dejar el stock en 0 desde el ajuste manual.
+   */
+  async remove(id: number) {
+    const inv = await this.findOne(id);
+    if (inv.stock > 0) {
+      throw new ConflictException('No se puede eliminar: la variante todavía tiene stock. Ajusta el stock a 0 primero.');
+    }
+    const movimientos = await this.repo.countMovements(id);
+    if (movimientos > 0) {
+      throw new ConflictException('No se puede eliminar: la variante tiene movimientos registrados en el kardex.');
+    }
+    await this.repo.remove(id);
+    return { id, eliminado: true };
+  }
 }

@@ -8,6 +8,7 @@ import {
   Param,
   ParseIntPipe,
   Request,
+  ForbiddenException,
 } from '@nestjs/common';
 import { CreateOrderDto } from './dto/create-order.dto';
 import { ConfirmPaymentDto } from './dto/confirm-payment.dto';
@@ -24,7 +25,22 @@ export class OrdersController {
   // ERP y Ecommerce pueden crear pedidos
   @Roles('ADMINISTRADOR', 'VENDEDOR', 'CLIENTE')
   @Post()
-  create(@Body() dto: CreateOrderDto) {
+  create(@Body() dto: CreateOrderDto, @Request() req) {
+    // Un cliente del ecommerce solo puede comprar para sí mismo y al precio
+    // del catálogo: el cliente, el usuario y el precio salen del token y de la
+    // base de datos, nunca del cuerpo de la petición.
+    if (req.user?.rol === 'CLIENTE') {
+      if (!req.user.clienteId) {
+        throw new ForbiddenException('Tu cuenta no tiene un perfil de cliente asociado.');
+      }
+      return this.ordersService.create({
+        ...dto,
+        clienteId: req.user.clienteId,
+        usuarioId: req.user.userId,
+        origen: 'ECOMMERCE',
+        detalles: dto.detalles.map(({ precioUnitario: _p, omitirDescuento: _o, ...d }) => d),
+      });
+    }
     return this.ordersService.create(dto);
   }
 

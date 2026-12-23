@@ -60,31 +60,6 @@ export class ProductsController {
     return this.productsService.findOne(+id);
   }
 
-  @ApiBearerAuth()
-  @ErpAccess()
-  @Post()
-  @UseInterceptors(FilesInterceptor('imagenes'))
-  @ApiConsumes('multipart/form-data')
-  @ApiBody({
-    schema: {
-      type: 'object',
-      properties: {
-        nombre: { type: 'string' },
-        descripcion: { type: 'string' },
-        precio: { type: 'number' },
-        categoriaId: { type: 'number' },
-        marcaId: { type: 'number' },
-        'color[]': { type: 'array', items: { type: 'string' } },
-        'tallas[]': { type: 'array', items: { type: 'string' } },
-        estado: { type: 'string', enum: ['ACTIVO', 'INACTIVO'] },
-        sku: { type: 'string' },
-        tieneDescuento: { type: 'boolean' },
-        tipoDescuento: { type: 'string', enum: ['PORCENTAJE', 'VALOR_FIJO', 'SIN_DESCUENTO'] },
-        valorDescuento: { type: 'number' },
-        imagenes: { type: 'array', items: { type: 'string', format: 'binary' } },
-      },
-    },
-  })
   private async processImages(
     imagenes?: any[],
     files?: Express.Multer.File[],
@@ -130,6 +105,8 @@ export class ProductsController {
     return urls;
   }
 
+  @ApiBearerAuth()
+  @ErpAccess()
   @Post()
   @UseInterceptors(FilesInterceptor('imagenes'))
   @ApiConsumes('multipart/form-data')
