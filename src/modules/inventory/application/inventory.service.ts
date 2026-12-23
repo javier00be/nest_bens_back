@@ -1,4 +1,10 @@
-import { BadRequestException, ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Inject,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import type { InventoryRepository } from '../domain/inventory.repository';
 
 @Injectable()
@@ -8,11 +14,20 @@ export class InventoryService {
     private readonly repo: InventoryRepository,
   ) {}
 
-  async create(data: { productoId: number; colorId: number; tallaId: number; stock: number; stockMinimo: number; precio: number }) {
+  async create(data: {
+    productoId: number;
+    colorId: number;
+    tallaId: number;
+    stock: number;
+    stockMinimo: number;
+    precio: number;
+  }) {
     try {
       return await this.repo.create(data);
     } catch {
-      throw new ConflictException('Ya existe un registro de inventario para esa combinación producto/color/talla');
+      throw new ConflictException(
+        'Ya existe un registro de inventario para esa combinación producto/color/talla',
+      );
     }
   }
 
@@ -22,7 +37,8 @@ export class InventoryService {
 
   async findOne(id: number) {
     const inv = await this.repo.findById(id);
-    if (!inv) throw new NotFoundException(`Inventario con ID ${id} no encontrado`);
+    if (!inv)
+      throw new NotFoundException(`Inventario con ID ${id} no encontrado`);
     return inv;
   }
 
@@ -34,9 +50,15 @@ export class InventoryService {
     return this.repo.findLowStock();
   }
 
-  async update(id: number, stock: number, stockMinimo?: number, precio?: number) {
+  async update(
+    id: number,
+    stock: number,
+    stockMinimo?: number,
+    precio?: number,
+  ) {
     const inv = await this.findOne(id);
-    if (stock < 0) throw new BadRequestException('El stock no puede ser negativo');
+    if (stock < 0)
+      throw new BadRequestException('El stock no puede ser negativo');
     const updated = await this.repo.update(id, stock, stockMinimo, precio);
     if (stock !== inv.stock) {
       await this.repo.logMovement({
@@ -63,11 +85,15 @@ export class InventoryService {
   async remove(id: number) {
     const inv = await this.findOne(id);
     if (inv.stock > 0) {
-      throw new ConflictException('No se puede eliminar: la variante todavía tiene stock. Ajusta el stock a 0 primero.');
+      throw new ConflictException(
+        'No se puede eliminar: la variante todavía tiene stock. Ajusta el stock a 0 primero.',
+      );
     }
     const movimientos = await this.repo.countMovements(id);
     if (movimientos > 0) {
-      throw new ConflictException('No se puede eliminar: la variante tiene movimientos registrados en el kardex.');
+      throw new ConflictException(
+        'No se puede eliminar: la variante tiene movimientos registrados en el kardex.',
+      );
     }
     await this.repo.remove(id);
     return { id, eliminado: true };

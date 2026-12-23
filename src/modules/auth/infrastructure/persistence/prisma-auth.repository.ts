@@ -1,6 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from 'src/prisma/prisma.service';
-import type { AuthRepository, RegisterData } from '../../domain/auth.repository';
+import type {
+  AuthRepository,
+  RegisterData,
+} from '../../domain/auth.repository';
 import type { AuthUser } from '../../domain/auth.entity';
 
 /**
@@ -11,7 +14,9 @@ import type { AuthUser } from '../../domain/auth.entity';
 export class PrismaAuthRepository implements AuthRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  async findByEmail(correo: string): Promise<(AuthUser & { password: string }) | null> {
+  async findByEmail(
+    correo: string,
+  ): Promise<(AuthUser & { password: string }) | null> {
     const user = await this.prisma.usuario.findUnique({
       where: { correo },
       include: {

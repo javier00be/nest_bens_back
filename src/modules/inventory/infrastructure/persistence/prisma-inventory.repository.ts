@@ -57,7 +57,12 @@ export class PrismaInventoryRepository implements InventoryRepository {
     ` as unknown as Promise<Inventory[]>;
   }
 
-  update(id: number, stock: number, stockMinimo?: number, precio?: number): Promise<Inventory> {
+  update(
+    id: number,
+    stock: number,
+    stockMinimo?: number,
+    precio?: number,
+  ): Promise<Inventory> {
     return this.prisma.inventario.update({
       where: { id },
       data: {

@@ -14,13 +14,14 @@ export class Coupon {
 
   isValid(): boolean {
     const now = new Date();
-    
+
     if (!this.activo) return false;
-    
+
     if (this.fechaExpiracion && this.fechaExpiracion < now) return false;
-    
-    if (this.usosMaximos !== null && this.usosActuales >= this.usosMaximos) return false;
-    
+
+    if (this.usosMaximos !== null && this.usosActuales >= this.usosMaximos)
+      return false;
+
     return true;
   }
 

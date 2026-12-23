@@ -1,6 +1,14 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from 'src/prisma/prisma.service';
-import { ProductFilters, ProductRepository } from '../../domain/product.repository';
+import {
+  ProductFilters,
+  ProductRepository,
+} from '../../domain/product.repository';
 import { Product } from '../../domain/product.entity';
 
 @Injectable()
@@ -8,10 +16,18 @@ export class PrismaProductRepository implements ProductRepository {
   constructor(private readonly prisma: PrismaService) {}
 
   async create(product: Product): Promise<Product> {
-    const { color, tallas, ...productoData } = product;
+    const {
+      color,
+      tallas,
+      categoria: _c,
+      marca: _m,
+      ...productoData
+    } = product;
 
     return this.prisma.$transaction(async (tx) => {
-      const created = await tx.producto.create({ data: productoData as any });
+      const created = await tx.producto.create({
+        data: productoData,
+      });
 
       if (color && color.length > 0) {
         for (const nombreColor of color) {
@@ -58,8 +74,20 @@ export class PrismaProductRepository implements ProductRepository {
     }) as unknown as Product;
   }
 
-  async findAll(filters: ProductFilters = {}): Promise<{ data: Product[]; total: number }> {
-    const { page, limit, nombre, categoriaId, marcaId, precioMin, precioMax, tallaId, colorId } = filters;
+  async findAll(
+    filters: ProductFilters = {},
+  ): Promise<{ data: Product[]; total: number }> {
+    const {
+      page,
+      limit,
+      nombre,
+      categoriaId,
+      marcaId,
+      precioMin,
+      precioMax,
+      tallaId,
+      colorId,
+    } = filters;
     const skip = page && limit ? (page - 1) * limit : undefined;
     const take = limit;
 
@@ -71,7 +99,14 @@ export class PrismaProductRepository implements ProductRepository {
         ? { precio: { gte: precioMin, lte: precioMax } }
         : {}),
       ...(tallaId || colorId
-        ? { inventarios: { some: { ...(tallaId && { tallaId }), ...(colorId && { colorId }) } } }
+        ? {
+            inventarios: {
+              some: {
+                ...(tallaId && { tallaId }),
+                ...(colorId && { colorId }),
+              },
+            },
+          }
         : {}),
     };
 
@@ -99,6 +134,7 @@ export class PrismaProductRepository implements ProductRepository {
       include: {
         categoria: true,
         marca: true,
+        colores: true,
         inventarios: {
           include: { talla: true, color: true },
         },
@@ -107,11 +143,25 @@ export class PrismaProductRepository implements ProductRepository {
   }
 
   async update(id: number, product: Partial<Product>): Promise<Product> {
-    const { color, tallas, ...productoData } = product;
+    const {
+      color,
+      tallas,
+      id: _id,
+      categoria: _c,
+      marca: _m,
+      ...productoData
+    } = product;
     return this.prisma.$transaction(async (tx) => {
-      const antes = await tx.producto.findUnique({ where: { id }, select: { precio: true } });
-      if (!antes) throw new NotFoundException(`Producto con ID ${id} no encontrado`);
-      const actualizado = await tx.producto.update({ where: { id }, data: productoData as any });
+      const antes = await tx.producto.findUnique({
+        where: { id },
+        select: { precio: true },
+      });
+      if (!antes)
+        throw new NotFoundException(`Producto con ID ${id} no encontrado`);
+      const actualizado = await tx.producto.update({
+        where: { id },
+        data: productoData,
+      });
       // Las variantes que usaban el precio base lo siguen; las de precio propio no cambian.
       if (productoData.precio !== undefined) {
         await tx.inventario.updateMany({
@@ -119,8 +169,69 @@ export class PrismaProductRepository implements ProductRepository {
           data: { precio: productoData.precio },
         });
       }
+      await this.agregarVariantes(
+        tx,
+        id,
+        color ?? [],
+        tallas ?? [],
+        actualizado.precio,
+      );
       return actualizado;
     }) as unknown as Product;
+  }
+
+  /**
+   * Crea en Inventario (con stock 0) las combinaciones de los colores y tallas nuevos.
+   * No borra las que ya existen ni repone las que se eliminaron desde Inventario.
+   */
+  private async agregarVariantes(
+    tx: Prisma.TransactionClient,
+    productoId: number,
+    nombresColor: string[],
+    nombresTalla: string[],
+    precio: Prisma.Decimal,
+  ): Promise<void> {
+    const colores = await tx.color.findMany({ where: { productoId } });
+    const inventarios = await tx.inventario.findMany({
+      where: { productoId },
+      include: { talla: true },
+    });
+    const tallas = new Map(inventarios.map((i) => [i.tallaId, i.talla]));
+    const coloresNuevos = new Set<number>();
+    const tallasNuevas = new Set<number>();
+
+    for (const nombre of new Set(nombresColor)) {
+      if (colores.some((c) => c.nombre.toLowerCase() === nombre.toLowerCase()))
+        continue;
+      const creado = await tx.color.create({ data: { nombre, productoId } });
+      colores.push(creado);
+      coloresNuevos.add(creado.id);
+    }
+    for (const nombre of new Set(nombresTalla.map((t) => t.toUpperCase()))) {
+      const talla = await tx.talla.upsert({
+        where: { nombre },
+        update: {},
+        create: { nombre },
+      });
+      if (tallas.has(talla.id)) continue;
+      tallas.set(talla.id, talla);
+      tallasNuevas.add(talla.id);
+    }
+
+    const data = colores.flatMap((c) =>
+      [...tallas.keys()]
+        .filter(
+          (tallaId) => coloresNuevos.has(c.id) || tallasNuevas.has(tallaId),
+        )
+        .map((tallaId) => ({
+          productoId,
+          colorId: c.id,
+          tallaId,
+          stock: 0,
+          precio,
+        })),
+    );
+    if (data.length > 0) await tx.inventario.createMany({ data });
   }
 
   async findManyByIds(ids: number[]): Promise<Product[]> {
@@ -213,13 +324,25 @@ export class PrismaProductRepository implements ProductRepository {
       const usos = await tx.producto.findUnique({
         where: { id },
         select: {
-          _count: { select: { detallesPedido: true, detallesCompra: true, ordenesProduccion: true } },
+          _count: {
+            select: {
+              detallesPedido: true,
+              detallesCompra: true,
+              ordenesProduccion: true,
+            },
+          },
         },
       });
-      if (!usos) throw new NotFoundException(`Producto con ID ${id} no encontrado`);
-      const movimientos = await tx.movimientoInventario.count({ where: { inventario: { productoId: id } } });
+      if (!usos)
+        throw new NotFoundException(`Producto con ID ${id} no encontrado`);
+      const movimientos = await tx.movimientoInventario.count({
+        where: { inventario: { productoId: id } },
+      });
       const { detallesPedido, detallesCompra, ordenesProduccion } = usos._count;
-      if (detallesPedido + detallesCompra + ordenesProduccion + movimientos > 0) {
+      if (
+        detallesPedido + detallesCompra + ordenesProduccion + movimientos >
+        0
+      ) {
         throw new ConflictException(
           'No se puede eliminar: el producto ya tiene ventas, compras o movimientos. Márcalo como INACTIVO.',
         );

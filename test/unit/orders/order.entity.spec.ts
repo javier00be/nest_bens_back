@@ -4,7 +4,15 @@ import { Coupon } from '../../../src/modules/coupons/domain/coupon.entity';
 
 // Helper para crear un OrderItem simple
 function makeItem(precio: number, cantidad: number): OrderItem {
-  return OrderItem.create(1, undefined, undefined, cantidad, precio, 'SIN_DESCUENTO', 0);
+  return OrderItem.create(
+    1,
+    undefined,
+    undefined,
+    cantidad,
+    precio,
+    'SIN_DESCUENTO',
+    0,
+  );
 }
 
 // Helper para crear un OrderItem con descuento
@@ -14,12 +22,36 @@ function makeItemWithDiscount(
   tipo: 'PORCENTAJE' | 'VALOR_FIJO',
   valor: number,
 ): OrderItem {
-  return OrderItem.create(1, undefined, undefined, cantidad, precio, tipo, valor);
+  return OrderItem.create(
+    1,
+    undefined,
+    undefined,
+    cantidad,
+    precio,
+    tipo,
+    valor,
+  );
 }
 
 // Helper para construir un Order vacío
 function makeOrder(items: OrderItem[]): Order {
-  return new Order(1, null, items, 0, 0, 0, 0, 0, null, null, null, null, null, 'ERP', null);
+  return new Order(
+    1,
+    null,
+    items,
+    0,
+    0,
+    0,
+    0,
+    0,
+    null,
+    null,
+    null,
+    null,
+    null,
+    'ERP',
+    null,
+  );
 }
 
 describe('OrderItem.create()', () => {
@@ -57,7 +89,7 @@ describe('Order.calculateTotals()', () => {
   it('acumula descuentos individuales de items en order.descuento', () => {
     const items = [
       makeItemWithDiscount(100, 2, 'PORCENTAJE', 10), // descuento = $20
-      makeItem(50, 1),                                 // descuento = $0
+      makeItem(50, 1), // descuento = $0
     ];
     const order = makeOrder(items);
     expect(order.descuento).toBeCloseTo(20);
@@ -66,7 +98,10 @@ describe('Order.calculateTotals()', () => {
 
 describe('Order.applyCoupon()', () => {
   // Stub de Coupon para los tests
-  function makeCoupon(tipo: 'PORCENTAJE' | 'VALOR_FIJO', valor: number): Coupon {
+  function makeCoupon(
+    tipo: 'PORCENTAJE' | 'VALOR_FIJO',
+    valor: number,
+  ): Coupon {
     // orden real: (id, codigo, valor, tipo, usosMaximos, usosActuales, activo, fechaExpiracion)
     return new Coupon(1, 'TEST10', valor, tipo, 10, 0, true, null);
   }
@@ -90,7 +125,16 @@ describe('Order.applyCoupon()', () => {
 
   it('lanza error si el cupón está inactivo', () => {
     const order = makeOrder([makeItem(100, 1)]);
-    const coupon = new Coupon(2, 'INACTIVO', 10, 'PORCENTAJE', 1, 0, false, null);
+    const coupon = new Coupon(
+      2,
+      'INACTIVO',
+      10,
+      'PORCENTAJE',
+      1,
+      0,
+      false,
+      null,
+    );
     expect(() => order.applyCoupon(coupon)).toThrow();
   });
 
@@ -104,7 +148,16 @@ describe('Order.applyCoupon()', () => {
   it('lanza error si el cupón está expirado', () => {
     const order = makeOrder([makeItem(100, 1)]);
     const expired = new Date('2020-01-01');
-    const coupon = new Coupon(4, 'EXPIRADO', 10, 'PORCENTAJE', 10, 0, true, expired);
+    const coupon = new Coupon(
+      4,
+      'EXPIRADO',
+      10,
+      'PORCENTAJE',
+      10,
+      0,
+      true,
+      expired,
+    );
     expect(() => order.applyCoupon(coupon)).toThrow();
   });
 });
@@ -119,7 +172,9 @@ describe('Order.desglosarIgv()', () => {
 
   it('se calcula sobre el total ya rebajado por el cupón', () => {
     const order = makeOrder([makeItem(236, 1)]);
-    order.applyCoupon(new Coupon(9, 'MITAD', 50, 'PORCENTAJE', null, 0, true, null));
+    order.applyCoupon(
+      new Coupon(9, 'MITAD', 50, 'PORCENTAJE', null, 0, true, null),
+    );
     order.desglosarIgv(0.18);
     expect(order.total).toBe(118);
     expect(order.impuesto).toBe(18);

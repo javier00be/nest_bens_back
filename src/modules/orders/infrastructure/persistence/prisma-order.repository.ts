@@ -6,7 +6,10 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../../../../prisma/prisma.service';
 import { Order } from '../../domain/order.entity';
-import { OrderRepository, VarianteProducto } from '../../domain/order.repository';
+import {
+  OrderRepository,
+  VarianteProducto,
+} from '../../domain/order.repository';
 import { moverStock } from '../../../../prisma/mover-stock';
 
 @Injectable()
@@ -59,7 +62,9 @@ export class PrismaOrderRepository implements OrderRepository {
           data: { usosActuales: { increment: 1 } },
         });
         if (count === 0) {
-          throw new BadRequestException('El cupón ya no tiene usos disponibles.');
+          throw new BadRequestException(
+            'El cupón ya no tiene usos disponibles.',
+          );
         }
       }
 
@@ -79,7 +84,9 @@ export class PrismaOrderRepository implements OrderRepository {
           direccionEnvio: order.direccionEnvio,
           observaciones: order.observaciones,
           origen: order.origen,
-          fechaEntrega: order.fechaEntrega ? new Date(order.fechaEntrega) : null,
+          fechaEntrega: order.fechaEntrega
+            ? new Date(order.fechaEntrega)
+            : null,
           detalles: {
             create: order.items.map((item) => ({
               productoId: item.productoId,
@@ -96,7 +103,13 @@ export class PrismaOrderRepository implements OrderRepository {
 
       // 4. Descontar stock y registrar movimiento (falla si no alcanza)
       for (const { inventarioId, cantidad } of lineas) {
-        await moverStock(tx, inventarioId, -cantidad, 'EGRESO', `PEDIDO-${savedOrder.id}`);
+        await moverStock(
+          tx,
+          inventarioId,
+          -cantidad,
+          'EGRESO',
+          `PEDIDO-${savedOrder.id}`,
+        );
       }
 
       // 5. Retornar con todas las relaciones
@@ -168,7 +181,9 @@ export class PrismaOrderRepository implements OrderRepository {
         data: { estado: 'PAGADO', estadoPago: 'PAGADO' },
       });
       if (count === 0)
-        throw new ConflictException(`El pedido ${id} acaba de cambiar. Vuelve a cargarlo.`);
+        throw new ConflictException(
+          `El pedido ${id} acaba de cambiar. Vuelve a cargarlo.`,
+        );
       const updated = await tx.pedido.update({
         where: { id },
         data: {
@@ -228,7 +243,9 @@ export class PrismaOrderRepository implements OrderRepository {
         data: { estado: 'CANCELADO' },
       });
       if (count === 0)
-        throw new ConflictException(`El pedido ${id} acaba de cambiar. Vuelve a cargarlo.`);
+        throw new ConflictException(
+          `El pedido ${id} acaba de cambiar. Vuelve a cargarlo.`,
+        );
       const updated = await tx.pedido.update({
         where: { id },
         data: { estado: 'CANCELADO', estadoPago: 'FALLIDO' },
@@ -260,7 +277,13 @@ export class PrismaOrderRepository implements OrderRepository {
         });
 
         if (inv) {
-          await moverStock(tx, inv.id, item.cantidad, 'DEVOLUCION', `CANCELACION-PEDIDO-${id}`);
+          await moverStock(
+            tx,
+            inv.id,
+            item.cantidad,
+            'DEVOLUCION',
+            `CANCELACION-PEDIDO-${id}`,
+          );
         }
       }
 

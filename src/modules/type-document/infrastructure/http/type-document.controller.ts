@@ -1,5 +1,13 @@
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
-import { Controller, Get, Post, Body, Patch, Param, Delete } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Patch,
+  Param,
+  Delete,
+} from '@nestjs/common';
 import { TypeDocumentService } from '../../application/type-document.service';
 import { CreateTypeDocumentDto } from './dto/create-type-document.dto';
 import { UpdateTypeDocumentDto } from './dto/update-type-document.dto';
@@ -10,7 +18,7 @@ import { ErpAccess } from '../../../../common/decorators/roles.decorator';
 @ErpAccess()
 @Controller('type-document')
 export class TypeDocumentController {
-  constructor(private readonly typeDocumentService: TypeDocumentService) { }
+  constructor(private readonly typeDocumentService: TypeDocumentService) {}
 
   @Post()
   create(@Body() createTypeDocumentDto: CreateTypeDocumentDto) {
@@ -28,7 +36,10 @@ export class TypeDocumentController {
   }
 
   @Patch(':id')
-  update(@Param('id') id: string, @Body() updateTypeDocumentDto: UpdateTypeDocumentDto) {
+  update(
+    @Param('id') id: string,
+    @Body() updateTypeDocumentDto: UpdateTypeDocumentDto,
+  ) {
     return this.typeDocumentService.update(+id, updateTypeDocumentDto);
   }
 

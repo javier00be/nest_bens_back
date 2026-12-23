@@ -1,5 +1,13 @@
-import { ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
-import type { ReviewRepository, ReviewStats } from '../domain/review.repository';
+import {
+  ForbiddenException,
+  Inject,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import type {
+  ReviewRepository,
+  ReviewStats,
+} from '../domain/review.repository';
 import type { Review } from '../domain/review.entity';
 import { CreateReviewDto } from '../infrastructure/http/dto/create-review.dto';
 
@@ -17,10 +25,14 @@ export class ReviewsService {
   async createReview(usuarioId: number, dto: CreateReviewDto): Promise<Review> {
     const clienteId = await this.repo.findClienteIdByUsuarioId(usuarioId);
     if (!clienteId) {
-      throw new NotFoundException('No se encontró el cliente asociado a este usuario');
+      throw new NotFoundException(
+        'No se encontró el cliente asociado a este usuario',
+      );
     }
     if (!(await this.repo.hasPurchased(clienteId, dto.productoId))) {
-      throw new ForbiddenException('Solo puedes opinar sobre productos que hayas comprado.');
+      throw new ForbiddenException(
+        'Solo puedes opinar sobre productos que hayas comprado.',
+      );
     }
     return this.repo.create(clienteId, dto);
   }

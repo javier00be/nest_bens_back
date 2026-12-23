@@ -1,4 +1,9 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from 'src/prisma/prisma.service';
 import type { Prisma } from '@prisma/client';
 import { buscarVariante } from 'src/prisma/buscar-variante';
@@ -41,7 +46,13 @@ export class PrismaPurchaseRepository implements PurchaseRepository {
             },
           });
 
-          await moverStock(tx, inv.id, detalle.cantidad, 'INGRESO', `COMPRA-${compra.id}`);
+          await moverStock(
+            tx,
+            inv.id,
+            detalle.cantidad,
+            'INGRESO',
+            `COMPRA-${compra.id}`,
+          );
         }
       } else {
         for (const detalle of purchase.detalles) {
@@ -102,14 +113,16 @@ export class PrismaPurchaseRepository implements PurchaseRepository {
       });
 
       if (!compra) throw new NotFoundException(`Compra ${id} no encontrada`);
-      if (compra.estado === 'ANULADO') throw new ConflictException(`La compra ${id} ya está anulada`);
+      if (compra.estado === 'ANULADO')
+        throw new ConflictException(`La compra ${id} ya está anulada`);
 
       // Marcar como ANULADO sin eliminar (si otra petición la anuló antes, no se revierte dos veces)
       const { count } = await tx.compra.updateMany({
         where: { id, estado: 'VIGENTE' },
         data: { estado: 'ANULADO' },
       });
-      if (count === 0) throw new ConflictException(`La compra ${id} ya está anulada`);
+      if (count === 0)
+        throw new ConflictException(`La compra ${id} ya está anulada`);
       await this.revertirStock(tx, compra);
 
       return tx.compra.findUnique({
@@ -126,7 +139,9 @@ export class PrismaPurchaseRepository implements PurchaseRepository {
   /** Saca del almacén lo que ingresó la compra; si ya no está todo, no se puede anular. */
   private async revertirStock(
     tx: Prisma.TransactionClient,
-    compra: Prisma.CompraGetPayload<{ include: { detalles: true; detallesArticulo: true } }>,
+    compra: Prisma.CompraGetPayload<{
+      include: { detalles: true; detallesArticulo: true };
+    }>,
   ): Promise<void> {
     const yaSalio = new ConflictException(
       `No se puede anular la compra ${compra.id}: parte de lo comprado ya se vendió o se usó.`,
@@ -144,7 +159,13 @@ export class PrismaPurchaseRepository implements PurchaseRepository {
       // Compras antiguas de una variante sin inventario: nunca sumaron stock
       if (!inv) continue;
       try {
-        await moverStock(tx, inv.id, -detalle.cantidad, 'EGRESO', `ANULACION-COMPRA-${compra.id}`);
+        await moverStock(
+          tx,
+          inv.id,
+          -detalle.cantidad,
+          'EGRESO',
+          `ANULACION-COMPRA-${compra.id}`,
+        );
       } catch (e) {
         throw e instanceof BadRequestException ? yaSalio : e;
       }

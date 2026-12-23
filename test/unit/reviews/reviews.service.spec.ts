@@ -11,7 +11,9 @@ const makeRepo = (compro: boolean) => ({
 describe('ReviewsService.createReview()', () => {
   it('rechaza a quien no compró el producto', async () => {
     const repo = makeRepo(false);
-    await expect(new ReviewsService(repo as never).createReview(1, dto)).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(
+      new ReviewsService(repo as never).createReview(1, dto),
+    ).rejects.toBeInstanceOf(ForbiddenException);
     expect(repo.create).not.toHaveBeenCalled();
   });
 

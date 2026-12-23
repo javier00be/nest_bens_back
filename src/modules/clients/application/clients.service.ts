@@ -14,7 +14,9 @@ export class ClientsService {
     if (client.documento) {
       const existingByDoc = await this.repo.findByDocumento(client.documento);
       if (existingByDoc) {
-        throw new ConflictException(`Ya existe un cliente con el documento ${client.documento}`);
+        throw new ConflictException(
+          `Ya existe un cliente con el documento ${client.documento}`,
+        );
       }
     }
 
@@ -22,7 +24,9 @@ export class ClientsService {
     if (client.correo) {
       const existingByEmail = await this.repo.findByEmail(client.correo);
       if (existingByEmail) {
-        throw new ConflictException(`Ya existe un cliente con el correo ${client.correo}`);
+        throw new ConflictException(
+          `Ya existe un cliente con el correo ${client.correo}`,
+        );
       }
     }
 

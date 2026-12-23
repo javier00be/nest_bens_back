@@ -12,7 +12,7 @@ export class TypeDocumentService {
   ) {}
 
   create(dto: CreateTypeDocumentDto): Promise<TypeDocument> {
-    return this.repo.create(dto as TypeDocument);
+    return this.repo.create(dto);
   }
 
   findAll(): Promise<TypeDocument[]> {
@@ -21,7 +21,8 @@ export class TypeDocumentService {
 
   async findOne(id: number): Promise<TypeDocument> {
     const found = await this.repo.findById(id);
-    if (!found) throw new NotFoundException(`Tipo de documento #${id} no encontrado`);
+    if (!found)
+      throw new NotFoundException(`Tipo de documento #${id} no encontrado`);
     return found;
   }
 

@@ -22,10 +22,14 @@ describe('Usuarios', () => {
   });
 
   it('solo un administrador accede a la gestión de usuarios', () => {
-    expect(Reflect.getMetadata(ROLES_KEY, UsersController)).toEqual(['ADMINISTRADOR']);
+    expect(Reflect.getMetadata(ROLES_KEY, UsersController)).toEqual([
+      'ADMINISTRADOR',
+    ]);
   });
 
   it('rechaza un rol inventado', () => {
-    expect(validateSync(plainToInstance(UpdateUserDto, { rol: 'JEFE' }))).toHaveLength(1);
+    expect(
+      validateSync(plainToInstance(UpdateUserDto, { rol: 'JEFE' })),
+    ).toHaveLength(1);
   });
 });

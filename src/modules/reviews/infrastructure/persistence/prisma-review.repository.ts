@@ -63,7 +63,7 @@ export class PrismaReviewRepository implements ReviewRepository {
       },
     });
 
-    return created as unknown as Review;
+    return created;
   }
 
   async findByProductId(productoId: number): Promise<ReviewStats> {

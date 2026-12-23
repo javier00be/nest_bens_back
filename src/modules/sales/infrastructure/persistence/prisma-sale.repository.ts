@@ -1,4 +1,8 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { SaleRepository } from '../../domain/sale.repository';
 import { Sale } from '../../domain/sale.entity';
@@ -27,31 +31,32 @@ export class PrismaSaleRepository implements SaleRepository {
   }
 
   async findByPedidoId(pedidoId: number): Promise<Sale | null> {
-    return this.prisma.venta.findUnique({ where: { pedidoId } }) as unknown as Sale | null;
+    return this.prisma.venta.findUnique({ where: { pedidoId } });
   }
 
   async save(pedidoId: number): Promise<Sale> {
     return this.prisma.venta.create({
       data: { pedidoId },
       include: VENTA_INCLUDE,
-    }) as unknown as Sale;
+    });
   }
 
   async findAll(): Promise<Sale[]> {
-    return this.prisma.venta.findMany({ include: VENTA_INCLUDE }) as unknown as Sale[];
+    return this.prisma.venta.findMany({ include: VENTA_INCLUDE });
   }
 
   async findById(id: number): Promise<Sale | null> {
     return this.prisma.venta.findUnique({
       where: { id },
       include: VENTA_INCLUDE,
-    }) as unknown as Sale | null;
+    });
   }
 
   async delete(id: number): Promise<void> {
     await this.prisma.$transaction(async (tx) => {
       const venta = await tx.venta.findUnique({ where: { id } });
-      if (!venta) throw new NotFoundException(`Venta con ID ${id} no encontrada`);
+      if (!venta)
+        throw new NotFoundException(`Venta con ID ${id} no encontrada`);
       // HU-028: al anular la venta, el pedido vuelve a estado PENDIENTE
       // Solo si no ha salido del almacén: después podría cancelarse y devolver
       // al stock prendas que ya no están.

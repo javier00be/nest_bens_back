@@ -14,7 +14,9 @@ export class SuppliersService {
     if (supplier.documento) {
       const existingByDoc = await this.repo.findByDocumento(supplier.documento);
       if (existingByDoc) {
-        throw new ConflictException(`Ya existe un proveedor con el documento ${supplier.documento}`);
+        throw new ConflictException(
+          `Ya existe un proveedor con el documento ${supplier.documento}`,
+        );
       }
     }
 
@@ -22,7 +24,9 @@ export class SuppliersService {
     if (supplier.correo) {
       const existingByEmail = await this.repo.findByEmail(supplier.correo);
       if (existingByEmail) {
-        throw new ConflictException(`Ya existe un proveedor con el correo ${supplier.correo}`);
+        throw new ConflictException(
+          `Ya existe un proveedor con el correo ${supplier.correo}`,
+        );
       }
     }
 

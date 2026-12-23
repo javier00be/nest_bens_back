@@ -14,7 +14,9 @@ export interface ProductFilters {
 
 export interface ProductRepository {
   create(product: Product): Promise<Product>;
-  findAll(filters?: ProductFilters): Promise<{ data: Product[]; total: number }>;
+  findAll(
+    filters?: ProductFilters,
+  ): Promise<{ data: Product[]; total: number }>;
   findById(id: number): Promise<Product | null>;
   findManyByIds(ids: number[]): Promise<Product[]>;
   findBestSellers(limit?: number): Promise<Product[]>;

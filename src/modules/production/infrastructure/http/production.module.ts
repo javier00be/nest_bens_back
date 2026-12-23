@@ -8,7 +8,10 @@ import { PrismaProductionOrderRepository } from '../persistence/prisma-productio
   imports: [PrismaModule],
   controllers: [ProductionController],
   providers: [
-    { provide: 'ProductionOrderRepository', useClass: PrismaProductionOrderRepository },
+    {
+      provide: 'ProductionOrderRepository',
+      useClass: PrismaProductionOrderRepository,
+    },
     ProductionService,
   ],
 })

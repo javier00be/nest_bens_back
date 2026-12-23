@@ -1,4 +1,9 @@
-import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Inject,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import type { CreateOrderInput } from './create-order.input';
 import { Order } from '../domain/order.entity';
 import { OrderItem } from '../domain/order-item.entity';
@@ -24,7 +29,8 @@ export class OrdersService {
     // 1. Obtener datos de productos (precios y descuentos)
     const productIds = dto.detalles.map((d) => d.productoId);
     const uniqueProductIds = [...new Set(productIds)];
-    const products = await this.productRepository.findManyByIds(uniqueProductIds);
+    const products =
+      await this.productRepository.findManyByIds(uniqueProductIds);
 
     if (products.length !== uniqueProductIds.length) {
       throw new NotFoundException('Uno o más productos no fueron encontrados.');
@@ -41,10 +47,14 @@ export class OrdersService {
       );
       const nombre = products.find((p) => p.id === d.productoId)!.nombre;
       if (posibles.length === 0) {
-        throw new BadRequestException(`"${nombre}" no está disponible en esa talla y color.`);
+        throw new BadRequestException(
+          `"${nombre}" no está disponible en esa talla y color.`,
+        );
       }
       if (posibles.length > 1) {
-        throw new BadRequestException(`Elige la talla y el color de "${nombre}".`);
+        throw new BadRequestException(
+          `Elige la talla y el color de "${nombre}".`,
+        );
       }
       return posibles[0];
     };
@@ -55,9 +65,15 @@ export class OrdersService {
       const variante = elegir(detail);
       // Precio pactado por un vendedor en el ERP; si no viene, el de la
       // variante y, si esta no tiene precio propio, el del producto.
-      const precio = detail.precioUnitario ?? (variante.precio > 0 ? variante.precio : Number(product.precio));
-      const tipoDescuento = detail.omitirDescuento ? 'SIN_DESCUENTO' : (product.tipoDescuento ?? 'SIN_DESCUENTO');
-      const valorDescuento = detail.omitirDescuento ? 0 : Number(product.valorDescuento ?? 0);
+      const precio =
+        detail.precioUnitario ??
+        (variante.precio > 0 ? variante.precio : Number(product.precio));
+      const tipoDescuento = detail.omitirDescuento
+        ? 'SIN_DESCUENTO'
+        : (product.tipoDescuento ?? 'SIN_DESCUENTO');
+      const valorDescuento = detail.omitirDescuento
+        ? 0
+        : Number(product.valorDescuento ?? 0);
       return OrderItem.create(
         product.id!,
         variante.tallaId,
@@ -74,7 +90,11 @@ export class OrdersService {
       dto.clienteId,
       dto.usuarioId ?? null,
       orderItems,
-      0, 0, 0, 0, 0,
+      0,
+      0,
+      0,
+      0,
+      0,
       null,
       dto.medioPagoId ?? null,
       dto.tipoComprobanteId ?? null,
@@ -87,7 +107,8 @@ export class OrdersService {
     // 5. Aplicar cupón si existe
     if (dto.cuponCodigo) {
       const coupon = await this.couponRepository.findByCode(dto.cuponCodigo);
-      if (!coupon) throw new BadRequestException('El código de cupón no existe.');
+      if (!coupon)
+        throw new BadRequestException('El código de cupón no existe.');
       try {
         order.applyCoupon(coupon);
       } catch (error) {
@@ -110,8 +131,16 @@ export class OrdersService {
     return this.orderRepository.findById(id);
   }
 
-  confirmPayment(id: number, medioPagoId: number, tipoComprobanteId?: number): Promise<unknown> {
-    return this.orderRepository.confirmPayment(id, medioPagoId, tipoComprobanteId);
+  confirmPayment(
+    id: number,
+    medioPagoId: number,
+    tipoComprobanteId?: number,
+  ): Promise<unknown> {
+    return this.orderRepository.confirmPayment(
+      id,
+      medioPagoId,
+      tipoComprobanteId,
+    );
   }
 
   cancel(id: number): Promise<unknown> {

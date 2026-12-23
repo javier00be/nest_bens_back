@@ -1,14 +1,27 @@
-import { IsArray, IsHexColor, IsIn, IsNumber, IsOptional, IsPositive, IsString, Min } from 'class-validator';
+import {
+  IsArray,
+  IsHexColor,
+  IsIn,
+  IsNumber,
+  IsOptional,
+  IsPositive,
+  IsString,
+  Min,
+} from 'class-validator';
 import { Transform } from 'class-transformer';
 
 export class CreateProductDto {
   @IsString()
-  @Transform(({ value }) => (typeof value === 'string' ? value.toUpperCase() : value))
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.toUpperCase() : value,
+  )
   nombre: string;
 
   @IsString()
   @IsOptional()
-  @Transform(({ value }) => (typeof value === 'string' ? value.toUpperCase() : value))
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.toUpperCase() : value,
+  )
   descripcion?: string;
 
   @IsNumber()
@@ -46,12 +59,12 @@ export class CreateProductDto {
   @IsNumber()
   @Min(0)
   @IsOptional()
-  @Transform(({ value }) => (value ? Number(value) : value))
+  @Transform(({ value }: { value: unknown }) => (value ? Number(value) : value))
   valorDescuento?: number;
 
   @IsArray()
   @IsOptional()
-  imagenes?: any[];
+  imagenes?: string[];
 
   @IsString()
   @IsOptional()

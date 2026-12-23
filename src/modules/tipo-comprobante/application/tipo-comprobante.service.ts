@@ -16,16 +16,20 @@ export class TipoComprobanteService {
   }
 
   create(dto: CreateTipoComprobanteDto): Promise<TipoComprobante> {
-    return this.repo.create(dto as TipoComprobante);
+    return this.repo.create(dto);
   }
 
   async findOne(id: number): Promise<TipoComprobante> {
     const found = await this.repo.findById(id);
-    if (!found) throw new NotFoundException(`Tipo de comprobante #${id} no encontrado`);
+    if (!found)
+      throw new NotFoundException(`Tipo de comprobante #${id} no encontrado`);
     return found;
   }
 
-  async update(id: number, dto: UpdateTipoComprobanteDto): Promise<TipoComprobante> {
+  async update(
+    id: number,
+    dto: UpdateTipoComprobanteDto,
+  ): Promise<TipoComprobante> {
     await this.findOne(id);
     return this.repo.update(id, dto as TipoComprobante);
   }

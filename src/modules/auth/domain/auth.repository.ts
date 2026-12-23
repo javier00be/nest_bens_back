@@ -1,4 +1,4 @@
-import type { AuthToken, AuthUser } from './auth.entity';
+import type { AuthUser } from './auth.entity';
 
 // Datos necesarios para registrar un nuevo usuario cliente
 export interface RegisterData {
@@ -15,7 +15,9 @@ export interface AuthRepository {
    * Busca un usuario por correo y retorna sus datos incluyendo el password (para validación).
    * Retorna null si no existe.
    */
-  findByEmail(correo: string): Promise<AuthUser & { password: string } | null>;
+  findByEmail(
+    correo: string,
+  ): Promise<(AuthUser & { password: string }) | null>;
 
   /**
    * Crea en una transacción atómica:

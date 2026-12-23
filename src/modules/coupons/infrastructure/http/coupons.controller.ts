@@ -1,5 +1,13 @@
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
-import { Controller, Get, Post, Patch, Body, Param, ParseIntPipe } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Patch,
+  Body,
+  Param,
+  ParseIntPipe,
+} from '@nestjs/common';
 import { CouponsService } from '../../application/coupons.service';
 import { CreateCouponDto } from './dto/create-coupon.dto';
 import { UpdateCouponDto } from './dto/update-coupon.dto';
@@ -24,7 +32,10 @@ export class CouponsController {
   }
 
   @Patch(':id')
-  setActive(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdateCouponDto) {
+  setActive(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: UpdateCouponDto,
+  ) {
     return this.couponsService.setActive(id, dto.activo);
   }
 

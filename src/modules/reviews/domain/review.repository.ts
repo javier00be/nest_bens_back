@@ -7,7 +7,10 @@ export interface ReviewStats {
 }
 
 export interface ReviewRepository {
-  create(clienteId: number, data: { productoId: number; calificacion: number; comentario: string }): Promise<Review>;
+  create(
+    clienteId: number,
+    data: { productoId: number; calificacion: number; comentario: string },
+  ): Promise<Review>;
   hasPurchased(clienteId: number, productoId: number): Promise<boolean>;
   findByProductId(productoId: number): Promise<ReviewStats>;
   findClienteIdByUsuarioId(usuarioId: number): Promise<number | null>;

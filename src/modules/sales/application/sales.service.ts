@@ -1,4 +1,9 @@
-import { ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  Inject,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import type { SaleRepository } from '../domain/sale.repository';
 import type { Sale } from '../domain/sale.entity';
 
@@ -11,10 +16,14 @@ export class SalesService {
 
   async createFromOrder(pedidoId: number): Promise<Sale> {
     const pedido = await this.repo.findPedidoById(pedidoId);
-    if (!pedido) throw new NotFoundException(`Pedido con ID ${pedidoId} no encontrado`);
+    if (!pedido)
+      throw new NotFoundException(`Pedido con ID ${pedidoId} no encontrado`);
 
     const existing = await this.repo.findByPedidoId(pedidoId);
-    if (existing) throw new ConflictException(`Ya existe una venta para el pedido ${pedidoId}`);
+    if (existing)
+      throw new ConflictException(
+        `Ya existe una venta para el pedido ${pedidoId}`,
+      );
 
     if (pedido.estado !== 'PAGADO') {
       throw new ConflictException(

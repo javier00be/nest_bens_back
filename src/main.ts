@@ -1,5 +1,6 @@
 import 'dotenv/config'; // <--- ESTA LÍNEA DEBE SER LA PRIMERA
 import { ValidationPipe } from '@nestjs/common';
+import { json, urlencoded } from 'express';
 import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { AppModule } from './app.module';
@@ -18,9 +19,8 @@ async function bootstrap() {
   });
 
   // Configurar límites de tamaño para JSON y URLEncoded manualmente
-  const express = require('express');
-  app.use(express.json({ limit: '50mb' }));
-  app.use(express.urlencoded({ limit: '50mb', extended: true }));
+  app.use(json({ limit: '50mb' }));
+  app.use(urlencoded({ limit: '50mb', extended: true }));
 
   // Prefijo global para todas las rutas (/api)
   app.setGlobalPrefix('api');
@@ -40,11 +40,13 @@ async function bootstrap() {
   // Configuración de Swagger (OpenAPI)
   const config = new DocumentBuilder()
     .setTitle('ERP & Ecommerce API')
-    .setDescription('Documentación de los endpoints del backend para el ERP y Ecommerce')
+    .setDescription(
+      'Documentación de los endpoints del backend para el ERP y Ecommerce',
+    )
     .setVersion('1.0')
     .addBearerAuth() // Soporte para Autenticación con Token (JWT)
     .build();
-    
+
   const document = SwaggerModule.createDocument(app, config);
   SwaggerModule.setup('api-docs', app, document, {
     swaggerOptions: {
@@ -55,4 +57,4 @@ async function bootstrap() {
   // ... resto de tu configuración
   await app.listen(process.env.PORT ?? 3000);
 }
-bootstrap();
+void bootstrap();

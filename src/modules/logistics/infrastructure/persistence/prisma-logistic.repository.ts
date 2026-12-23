@@ -20,7 +20,7 @@ export class PrismaLogisticRepository implements LogisticRepository {
       where: { estado: 'PAGADO' },
       include: PEDIDO_INCLUDE,
       orderBy: { createdAt: 'asc' },
-    }) as unknown as Logistic[];
+    });
   }
 
   async findAll(): Promise<Logistic[]> {
@@ -28,14 +28,14 @@ export class PrismaLogisticRepository implements LogisticRepository {
       where: { estado: { in: ['EN_CAMINO', 'ENTREGADO'] } },
       include: PEDIDO_INCLUDE,
       orderBy: { updatedAt: 'desc' },
-    }) as unknown as Logistic[];
+    });
   }
 
   async findById(id: number): Promise<Logistic | null> {
     return this.prisma.pedido.findUnique({
       where: { id },
       include: PEDIDO_INCLUDE,
-    }) as unknown as Logistic | null;
+    });
   }
 
   async dispatch(id: number): Promise<Logistic> {
@@ -51,7 +51,9 @@ export class PrismaLogisticRepository implements LogisticRepository {
       where: { id, estado: { in: ['PAGADO', 'EN_CAMINO'] } },
       data: {
         estado: 'ENTREGADO',
-        fechaEntrega: data.fechaEntrega ? new Date(data.fechaEntrega) : new Date(),
+        fechaEntrega: data.fechaEntrega
+          ? new Date(data.fechaEntrega)
+          : new Date(),
         ...(data.direccionEnvio && { direccionEnvio: data.direccionEnvio }),
         ...(data.observaciones && { observaciones: data.observaciones }),
       },
@@ -62,7 +64,9 @@ export class PrismaLogisticRepository implements LogisticRepository {
   /** Si nadie cambió el pedido entre la comprobación y el guardado, lo devuelve. */
   private async trasCambio(id: number, count: number): Promise<Logistic> {
     if (count === 0)
-      throw new ConflictException(`El pedido ${id} acaba de cambiar. Vuelve a cargarlo.`);
+      throw new ConflictException(
+        `El pedido ${id} acaba de cambiar. Vuelve a cargarlo.`,
+      );
     return (await this.findById(id)) as Logistic;
   }
 }

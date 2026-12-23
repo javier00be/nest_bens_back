@@ -4,7 +4,10 @@ const setup = (vigente: number, conStock: number) => {
   const tx = {
     compra: {
       findUnique: jest.fn().mockResolvedValue({
-        id: 1, tipo: 'PRODUCTO', estado: 'VIGENTE', detallesArticulo: [],
+        id: 1,
+        tipo: 'PRODUCTO',
+        estado: 'VIGENTE',
+        detallesArticulo: [],
         detalles: [{ productoId: 1, tallaId: 1, colorId: 1, cantidad: 10 }],
       }),
       updateMany: jest.fn().mockResolvedValue({ count: vigente }),
@@ -12,7 +15,9 @@ const setup = (vigente: number, conStock: number) => {
     inventario: {
       findFirst: jest.fn().mockResolvedValue({ id: 5 }),
       updateMany: jest.fn().mockResolvedValue({ count: conStock }),
-      findUnique: jest.fn().mockResolvedValue({ producto: { nombre: 'CAMISA' } }),
+      findUnique: jest
+        .fn()
+        .mockResolvedValue({ producto: { nombre: 'CAMISA' } }),
       findUniqueOrThrow: jest.fn().mockResolvedValue({ stock: 0 }),
     },
     movimientoInventario: { create: jest.fn() },
@@ -37,6 +42,10 @@ describe('PrismaPurchaseRepository.anular()', () => {
   it('el kardex registra la salida completa', async () => {
     const { tx, repo } = setup(1, 1);
     await repo.anular(1);
-    expect(tx.movimientoInventario.create.mock.calls[0][0].data).toMatchObject({ cantidad: 10, stockAntes: 10, stockDespues: 0 });
+    expect(tx.movimientoInventario.create.mock.calls[0][0].data).toMatchObject({
+      cantidad: 10,
+      stockAntes: 10,
+      stockDespues: 0,
+    });
   });
 });

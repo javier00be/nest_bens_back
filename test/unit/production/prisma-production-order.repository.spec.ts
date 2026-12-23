@@ -4,16 +4,27 @@ const setup = (count: number) => {
   const tx = {
     ordenProduccion: {
       updateMany: jest.fn().mockResolvedValue({ count }),
-      findUnique: jest.fn().mockResolvedValue({ id: 1, productoId: 1, tallaId: 1, colorId: 1, producto: { receta: [] } }),
+      findUnique: jest.fn().mockResolvedValue({
+        id: 1,
+        productoId: 1,
+        tallaId: 1,
+        colorId: 1,
+        producto: { receta: [] },
+      }),
     },
     inventario: {
-      findMany: jest.fn().mockResolvedValue([{ id: 5, tallaId: 1, colorId: 1 }]),
+      findMany: jest
+        .fn()
+        .mockResolvedValue([{ id: 5, tallaId: 1, colorId: 1 }]),
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       findUniqueOrThrow: jest.fn().mockResolvedValue({ stock: 3 }),
     },
     movimientoInventario: { create: jest.fn() },
   };
-  const prisma = { ...tx, $transaction: (fn: (t: typeof tx) => unknown) => fn(tx) };
+  const prisma = {
+    ...tx,
+    $transaction: (fn: (t: typeof tx) => unknown) => fn(tx),
+  };
   return { tx, repo: new PrismaProductionOrderRepository(prisma as never) };
 };
 
@@ -27,7 +38,10 @@ describe('PrismaProductionOrderRepository', () => {
   it('completa solo una orden que está en proceso', async () => {
     const { tx, repo } = setup(1);
     await repo.complete(1, 3);
-    expect(tx.ordenProduccion.updateMany.mock.calls[0][0].where).toEqual({ id: 1, estado: { in: ['EN_PROCESO'] } });
+    expect(tx.ordenProduccion.updateMany.mock.calls[0][0].where).toEqual({
+      id: 1,
+      estado: { in: ['EN_PROCESO'] },
+    });
     expect(tx.movimientoInventario.create).toHaveBeenCalledTimes(1);
   });
 

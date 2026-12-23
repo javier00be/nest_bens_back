@@ -19,7 +19,8 @@ export class RecipesService {
 
   async findOne(id: number): Promise<Recipe> {
     const recipe = await this.repo.findById(id);
-    if (!recipe) throw new NotFoundException(`Receta con ID ${id} no encontrada`);
+    if (!recipe)
+      throw new NotFoundException(`Receta con ID ${id} no encontrada`);
     return recipe;
   }
 

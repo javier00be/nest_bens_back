@@ -12,7 +12,7 @@ export class PaymentMethodService {
   ) {}
 
   create(dto: CreatePaymentMethodDto): Promise<PaymentMethod> {
-    return this.repo.create(dto as PaymentMethod);
+    return this.repo.create(dto);
   }
 
   findAll(): Promise<PaymentMethod[]> {
@@ -21,11 +21,15 @@ export class PaymentMethodService {
 
   async findOne(id: number): Promise<PaymentMethod> {
     const found = await this.repo.findById(id);
-    if (!found) throw new NotFoundException(`Medio de pago #${id} no encontrado`);
+    if (!found)
+      throw new NotFoundException(`Medio de pago #${id} no encontrado`);
     return found;
   }
 
-  async update(id: number, dto: UpdatePaymentMethodDto): Promise<PaymentMethod> {
+  async update(
+    id: number,
+    dto: UpdatePaymentMethodDto,
+  ): Promise<PaymentMethod> {
     await this.findOne(id);
     return this.repo.update(id, dto as PaymentMethod);
   }

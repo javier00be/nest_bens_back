@@ -1,4 +1,8 @@
-export type EstadoProduccion = 'PENDIENTE' | 'EN_PROCESO' | 'COMPLETADO' | 'CANCELADO';
+export type EstadoProduccion =
+  | 'PENDIENTE'
+  | 'EN_PROCESO'
+  | 'COMPLETADO'
+  | 'CANCELADO';
 
 export class ProductionOrder {
   id?: number;

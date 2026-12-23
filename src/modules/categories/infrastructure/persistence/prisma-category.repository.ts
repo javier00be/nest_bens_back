@@ -8,22 +8,22 @@ export class PrismaCategoryRepository implements CategoryRepository {
   constructor(private readonly prisma: PrismaService) {}
 
   async create(category: Category): Promise<Category> {
-    return this.prisma.categoria.create({ data: category }) as unknown as Category;
+    return this.prisma.categoria.create({ data: category });
   }
 
   async findAll(): Promise<Category[]> {
-    return this.prisma.categoria.findMany() as unknown as Category[];
+    return this.prisma.categoria.findMany();
   }
 
   async findById(id: number): Promise<Category | null> {
-    return this.prisma.categoria.findUnique({ where: { id } }) as unknown as Category | null;
+    return this.prisma.categoria.findUnique({ where: { id } });
   }
 
   async update(id: number, category: Partial<Category>): Promise<Category> {
     return this.prisma.categoria.update({
       where: { id },
       data: category,
-    }) as unknown as Category;
+    });
   }
 
   async delete(id: number): Promise<void> {

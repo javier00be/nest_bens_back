@@ -1,7 +1,13 @@
 import { PrismaOrderRepository } from '../../../src/modules/orders/infrastructure/persistence/prisma-order.repository';
 
 const setup = (count: number) => {
-  const pedido = { id: 1, estado: 'PENDIENTE', estadoPago: 'PENDIENTE', cuponId: 7, detalles: [] };
+  const pedido = {
+    id: 1,
+    estado: 'PENDIENTE',
+    estadoPago: 'PENDIENTE',
+    cuponId: 7,
+    detalles: [],
+  };
   const tx = {
     pedido: {
       findUnique: jest.fn().mockResolvedValue(pedido),
@@ -26,7 +32,11 @@ describe('PrismaOrderRepository', () => {
   it('cobra solo si el pedido sigue en el estado que se leyó', async () => {
     const { tx, repo } = setup(1);
     await repo.confirmPayment(1, 1);
-    expect(tx.pedido.updateMany.mock.calls[0][0].where).toEqual({ id: 1, estado: 'PENDIENTE', estadoPago: 'PENDIENTE' });
+    expect(tx.pedido.updateMany.mock.calls[0][0].where).toEqual({
+      id: 1,
+      estado: 'PENDIENTE',
+      estadoPago: 'PENDIENTE',
+    });
     expect(tx.venta.create).toHaveBeenCalledTimes(1);
   });
 

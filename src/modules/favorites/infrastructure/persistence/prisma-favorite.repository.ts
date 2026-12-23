@@ -57,7 +57,7 @@ export class PrismaFavoriteRepository implements FavoriteRepository {
         },
       },
     });
-    return fav as any;
+    return fav as unknown as Favorite;
   }
 
   async remove(clienteId: number, productoId: number): Promise<void> {
@@ -84,7 +84,7 @@ export class PrismaFavoriteRepository implements FavoriteRepository {
       },
       orderBy: { createdAt: 'desc' },
     });
-    return items as any;
+    return items as unknown as Favorite[];
   }
 
   async isFavorite(clienteId: number, productoId: number): Promise<boolean> {

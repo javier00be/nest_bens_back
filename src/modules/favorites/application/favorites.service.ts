@@ -11,7 +11,10 @@ export class FavoritesService {
 
   private async resolveClienteId(usuarioId: number): Promise<number> {
     const clienteId = await this.repo.findClienteIdByUsuarioId(usuarioId);
-    if (!clienteId) throw new NotFoundException('No se encontró un cliente asociado a este usuario');
+    if (!clienteId)
+      throw new NotFoundException(
+        'No se encontró un cliente asociado a este usuario',
+      );
     return clienteId;
   }
 
@@ -25,13 +28,19 @@ export class FavoritesService {
     return this.repo.add(clienteId, productoId);
   }
 
-  async removeFavorite(usuarioId: number, productoId: number): Promise<{ success: boolean }> {
+  async removeFavorite(
+    usuarioId: number,
+    productoId: number,
+  ): Promise<{ success: boolean }> {
     const clienteId = await this.resolveClienteId(usuarioId);
     await this.repo.remove(clienteId, productoId);
     return { success: true };
   }
 
-  async toggleFavorite(usuarioId: number, productoId: number): Promise<{ isFavorite: boolean }> {
+  async toggleFavorite(
+    usuarioId: number,
+    productoId: number,
+  ): Promise<{ isFavorite: boolean }> {
     const clienteId = await this.resolveClienteId(usuarioId);
     const exists = await this.repo.isFavorite(clienteId, productoId);
     if (exists) {
@@ -43,7 +52,10 @@ export class FavoritesService {
     }
   }
 
-  async checkIsFavorite(usuarioId: number, productoId: number): Promise<{ isFavorite: boolean }> {
+  async checkIsFavorite(
+    usuarioId: number,
+    productoId: number,
+  ): Promise<{ isFavorite: boolean }> {
     const clienteId = await this.repo.findClienteIdByUsuarioId(usuarioId);
     if (!clienteId) return { isFavorite: false };
     const isFavorite = await this.repo.isFavorite(clienteId, productoId);

@@ -17,11 +17,23 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
   async validate(payload: { sub: number; rol: string }) {
     const user = await this.prisma.usuario.findUnique({
       where: { id: payload.sub },
-      select: { id: true, correo: true, rol: true, cliente: { select: { id: true } } },
+      select: {
+        id: true,
+        correo: true,
+        rol: true,
+        cliente: { select: { id: true } },
+      },
     });
     if (!user || user.rol !== payload.rol) {
-      throw new UnauthorizedException('Tu sesión ya no es válida. Vuelve a iniciar sesión.');
+      throw new UnauthorizedException(
+        'Tu sesión ya no es válida. Vuelve a iniciar sesión.',
+      );
     }
-    return { userId: user.id, correo: user.correo, rol: user.rol, clienteId: user.cliente?.id ?? null };
+    return {
+      userId: user.id,
+      correo: user.correo,
+      rol: user.rol,
+      clienteId: user.cliente?.id ?? null,
+    };
   }
 }

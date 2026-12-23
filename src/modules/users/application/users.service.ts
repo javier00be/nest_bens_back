@@ -10,7 +10,11 @@ export class UsersService {
     private readonly repo: UserRepository,
   ) {}
 
-  async create(data: { correo: string; password: string; rol?: string }): Promise<User> {
+  async create(data: {
+    correo: string;
+    password: string;
+    rol?: string;
+  }): Promise<User> {
     const hashedPassword = await bcrypt.hash(data.password, 10);
     return this.repo.create({
       correo: data.correo,
@@ -27,10 +31,16 @@ export class UsersService {
     return this.repo.findById(id);
   }
 
-  async update(id: number, data: Partial<User> & { password?: string }): Promise<User> {
+  async update(
+    id: number,
+    data: Partial<User> & { password?: string },
+  ): Promise<User> {
     const { password, ...user } = data;
     if (!password) return this.repo.update(id, user);
-    return this.repo.update(id, { ...user, password: await bcrypt.hash(password, 10) } as Partial<User>);
+    return this.repo.update(id, {
+      ...user,
+      password: await bcrypt.hash(password, 10),
+    } as Partial<User>);
   }
 
   remove(id: number): Promise<void> {

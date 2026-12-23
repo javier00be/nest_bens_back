@@ -26,12 +26,12 @@ export class CreatePurchaseDetailDto {
   @IsOptional()
   colorId?: number;
 
-  @Transform(({ value }) => parseInt(String(value), 10))
+  @Transform(({ value }: { value: unknown }) => parseInt(String(value), 10))
   @IsInt()
   @IsPositive()
   cantidad!: number;
 
-  @Transform(({ value }) => parseFloat(String(value)))
+  @Transform(({ value }: { value: unknown }) => parseFloat(String(value)))
   @IsNumber()
   @IsPositive()
   precio!: number;
@@ -41,7 +41,7 @@ export class CreatePurchaseDto {
   @IsEnum(['PRODUCTO', 'ARTICULO'])
   tipo!: 'PRODUCTO' | 'ARTICULO';
 
-  @Transform(({ value }) => parseInt(String(value), 10))
+  @Transform(({ value }: { value: unknown }) => parseInt(String(value), 10))
   @IsInt()
   proveedorId!: number;
 

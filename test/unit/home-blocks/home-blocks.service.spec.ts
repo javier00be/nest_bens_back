@@ -7,10 +7,15 @@ function makePrisma() {
     findUnique: jest.fn(),
     aggregate: jest.fn(),
     create: jest.fn((args) => Promise.resolve({ id: 99, ...args.data })),
-    update: jest.fn((args) => Promise.resolve({ id: args.where.id, ...args.data })),
+    update: jest.fn((args) =>
+      Promise.resolve({ id: args.where.id, ...args.data }),
+    ),
     delete: jest.fn().mockResolvedValue({}),
   };
-  const prisma = { bloqueInicio, $transaction: jest.fn((ops) => Promise.all(ops)) };
+  const prisma = {
+    bloqueInicio,
+    $transaction: jest.fn((ops) => Promise.all(ops)),
+  };
   return { prisma, bloqueInicio };
 }
 
@@ -19,7 +24,10 @@ describe('HomeBlocksService', () => {
     const { prisma, bloqueInicio } = makePrisma();
     bloqueInicio.aggregate.mockResolvedValue({ _max: { orden: 4 } });
     const service = new HomeBlocksService(prisma as never);
-    const created = await service.create({ tipo: 'BENEFICIO', titulo: 'Cambios fáciles' });
+    const created = await service.create({
+      tipo: 'BENEFICIO',
+      titulo: 'Cambios fáciles',
+    });
     expect(created.orden).toBe(5);
   });
 
@@ -35,16 +43,27 @@ describe('HomeBlocksService', () => {
     const { prisma, bloqueInicio } = makePrisma();
     const service = new HomeBlocksService(prisma as never);
     await service.reorder([7, 3, 5]);
-    expect(bloqueInicio.update).toHaveBeenNthCalledWith(1, { where: { id: 7 }, data: { orden: 1 } });
-    expect(bloqueInicio.update).toHaveBeenNthCalledWith(2, { where: { id: 3 }, data: { orden: 2 } });
-    expect(bloqueInicio.update).toHaveBeenNthCalledWith(3, { where: { id: 5 }, data: { orden: 3 } });
+    expect(bloqueInicio.update).toHaveBeenNthCalledWith(1, {
+      where: { id: 7 },
+      data: { orden: 1 },
+    });
+    expect(bloqueInicio.update).toHaveBeenNthCalledWith(2, {
+      where: { id: 3 },
+      data: { orden: 2 },
+    });
+    expect(bloqueInicio.update).toHaveBeenNthCalledWith(3, {
+      where: { id: 5 },
+      data: { orden: 3 },
+    });
   });
 
   it('responde 404 al editar o borrar un bloque que no existe', async () => {
     const { prisma, bloqueInicio } = makePrisma();
     bloqueInicio.findUnique.mockResolvedValue(null);
     const service = new HomeBlocksService(prisma as never);
-    await expect(service.update(1, { titulo: 'x' })).rejects.toBeInstanceOf(NotFoundException);
+    await expect(service.update(1, { titulo: 'x' })).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
     await expect(service.remove(1)).rejects.toBeInstanceOf(NotFoundException);
   });
 });

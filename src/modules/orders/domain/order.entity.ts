@@ -25,8 +25,12 @@ export class Order {
 
   private calculateTotals(): void {
     // 1. Sumamos subtotales y descuentos de los productos individuales
-    this.subtotal = round2(this.items.reduce((acc, item) => acc + item.subtotal, 0));
-    this.descuento = round2(this.items.reduce((acc, item) => acc + item.descuento, 0));
+    this.subtotal = round2(
+      this.items.reduce((acc, item) => acc + item.subtotal, 0),
+    );
+    this.descuento = round2(
+      this.items.reduce((acc, item) => acc + item.descuento, 0),
+    );
 
     // Por defecto, el total es el subtotal
     this.total = this.subtotal;

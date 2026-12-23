@@ -8,24 +8,24 @@ export class PrismaSizeRepository implements SizeRepository {
   constructor(private readonly prisma: PrismaService) {}
 
   async create(size: Size): Promise<Size> {
-    return this.prisma.talla.create({ data: size }) as unknown as Size;
+    return this.prisma.talla.create({ data: size });
   }
 
   async findAll(): Promise<Size[]> {
     return this.prisma.talla.findMany({
       orderBy: { id: 'asc' },
-    }) as unknown as Size[];
+    });
   }
 
   async findById(id: number): Promise<Size | null> {
-    return this.prisma.talla.findUnique({ where: { id } }) as unknown as Size | null;
+    return this.prisma.talla.findUnique({ where: { id } });
   }
 
   async update(id: number, size: Partial<Size>): Promise<Size> {
     return this.prisma.talla.update({
       where: { id },
       data: size,
-    }) as unknown as Size;
+    });
   }
 
   async delete(id: number): Promise<void> {

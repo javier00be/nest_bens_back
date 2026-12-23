@@ -16,22 +16,22 @@ export class PrismaAddressRepository implements AddressRepository {
   }
 
   async create(address: Address): Promise<Address> {
-    return this.prisma.direccion.create({ data: address }) as unknown as Address;
+    return this.prisma.direccion.create({ data: address });
   }
 
   async findByClienteId(clienteId: number): Promise<Address[]> {
     return this.prisma.direccion.findMany({
       where: { clienteId },
       orderBy: [{ esPrincipal: 'desc' }, { createdAt: 'asc' }],
-    }) as unknown as Address[];
+    });
   }
 
   async findById(id: number): Promise<Address | null> {
-    return this.prisma.direccion.findUnique({ where: { id } }) as unknown as Address | null;
+    return this.prisma.direccion.findUnique({ where: { id } });
   }
 
   async update(id: number, data: Partial<Address>): Promise<Address> {
-    return this.prisma.direccion.update({ where: { id }, data }) as unknown as Address;
+    return this.prisma.direccion.update({ where: { id }, data });
   }
 
   async setPrimary(id: number, clienteId: number): Promise<void> {

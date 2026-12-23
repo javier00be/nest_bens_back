@@ -1,4 +1,9 @@
-import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Inject,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import type { LogisticRepository } from '../domain/logistic.repository';
 import type { DeliverData, Logistic } from '../domain/logistic.entity';
 
@@ -19,13 +24,15 @@ export class LogisticsService {
 
   async findOne(id: number): Promise<Logistic> {
     const logistic = await this.repo.findById(id);
-    if (!logistic) throw new NotFoundException(`Pedido con ID ${id} no encontrado`);
+    if (!logistic)
+      throw new NotFoundException(`Pedido con ID ${id} no encontrado`);
     return logistic;
   }
 
   async dispatch(id: number): Promise<Logistic> {
     const logistic = await this.repo.findById(id);
-    if (!logistic) throw new NotFoundException(`Pedido con ID ${id} no encontrado`);
+    if (!logistic)
+      throw new NotFoundException(`Pedido con ID ${id} no encontrado`);
     if (logistic.estado !== 'PAGADO') {
       throw new BadRequestException(
         `Solo se pueden despachar pedidos en estado PAGADO. Estado actual: ${logistic.estado}`,
@@ -36,7 +43,8 @@ export class LogisticsService {
 
   async deliver(id: number, data: DeliverData): Promise<Logistic> {
     const logistic = await this.repo.findById(id);
-    if (!logistic) throw new NotFoundException(`Pedido con ID ${id} no encontrado`);
+    if (!logistic)
+      throw new NotFoundException(`Pedido con ID ${id} no encontrado`);
     if (logistic.estado !== 'PAGADO' && logistic.estado !== 'EN_CAMINO') {
       throw new BadRequestException(
         `Solo se pueden entregar pedidos en estado PAGADO o EN_CAMINO. Estado actual: ${logistic.estado}`,

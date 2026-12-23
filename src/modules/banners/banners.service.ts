@@ -73,10 +73,10 @@ export class BannersService implements OnModuleInit {
       `);
 
       // Verificar si hay banners iniciales
-      const countRes: any = await this.prisma.$queryRawUnsafe(
+      const countRes = await this.prisma.$queryRawUnsafe<{ total: bigint }[]>(
         'SELECT COUNT(*) as total FROM Banner',
       );
-      const total = parseInt(countRes[0]?.total?.toString() || '0', 10);
+      const total = Number(countRes[0]?.total ?? 0);
 
       if (total === 0) {
         const initialBanners = [
@@ -135,10 +135,14 @@ export class BannersService implements OnModuleInit {
   }
 
   private async processImage(imagen: string): Promise<string> {
-    if (imagen && typeof imagen === 'string' && imagen.startsWith('data:image')) {
+    if (
+      imagen &&
+      typeof imagen === 'string' &&
+      imagen.startsWith('data:image')
+    ) {
       try {
         const res = await this.cloudinaryService.uploadBase64(imagen);
-        return 'secure_url' in res ? res.secure_url : imagen;
+        return 'secure_url' in res ? (res.secure_url as string) : imagen;
       } catch (err) {
         console.error('Error subiendo imagen de banner a Cloudinary:', err);
       }
@@ -151,15 +155,15 @@ export class BannersService implements OnModuleInit {
     const query = onlyActive
       ? 'SELECT * FROM Banner WHERE activo = 1 ORDER BY orden ASC, id ASC'
       : 'SELECT * FROM Banner ORDER BY orden ASC, id ASC';
-    return (await this.prisma.$queryRawUnsafe(query)) as BannerItem[];
+    return this.prisma.$queryRawUnsafe<BannerItem[]>(query);
   }
 
   async findOne(id: number): Promise<BannerItem | null> {
     await this.ensureTablesExist();
-    const rows = (await this.prisma.$queryRawUnsafe(
+    const rows = await this.prisma.$queryRawUnsafe<BannerItem[]>(
       'SELECT * FROM Banner WHERE id = ? LIMIT 1',
       id,
-    )) as BannerItem[];
+    );
     return rows[0] || null;
   }
 
@@ -182,9 +186,9 @@ export class BannersService implements OnModuleInit {
     );
 
     // Obtener el último insertado
-    const rows = (await this.prisma.$queryRawUnsafe(
+    const rows = await this.prisma.$queryRawUnsafe<BannerItem[]>(
       'SELECT * FROM Banner ORDER BY id DESC LIMIT 1',
-    )) as BannerItem[];
+    );
     return rows[0];
   }
 
@@ -236,13 +240,13 @@ export class BannersService implements OnModuleInit {
   async getSectionsConfig(): Promise<SectionsConfig> {
     await this.ensureTablesExist();
     try {
-      const rows: any = await this.prisma.$queryRawUnsafe(
-        "SELECT value FROM HomeConfig WHERE `key` = 'sections' LIMIT 1",
-      );
+      const rows = await this.prisma.$queryRawUnsafe<
+        { value: string | Partial<SectionsConfig> }[]
+      >("SELECT value FROM HomeConfig WHERE `key` = 'sections' LIMIT 1");
       if (rows && rows.length > 0 && rows[0].value) {
         const parsed =
           typeof rows[0].value === 'string'
-            ? JSON.parse(rows[0].value)
+            ? (JSON.parse(rows[0].value) as Partial<SectionsConfig>)
             : rows[0].value;
         return { ...DEFAULT_SECTIONS, ...parsed };
       }

@@ -1,5 +1,9 @@
 import { Injectable } from '@nestjs/common';
-import { UploadApiErrorResponse, UploadApiResponse, v2 as cloudinary } from 'cloudinary';
+import {
+  UploadApiErrorResponse,
+  UploadApiResponse,
+  v2 as cloudinary,
+} from 'cloudinary';
 import { Readable } from 'stream';
 
 @Injectable()
@@ -16,8 +20,11 @@ export class CloudinaryService {
           folder: 'productos',
         },
         (error, result) => {
-          if (error) return reject(error);
-          if (!result) return reject(new Error('Cloudinary upload failed: no result returned'));
+          if (error) return reject(new Error(error.message));
+          if (!result)
+            return reject(
+              new Error('Cloudinary upload failed: no result returned'),
+            );
           resolve(result);
         },
       );
@@ -29,7 +36,7 @@ export class CloudinaryService {
   async uploadBase64(
     base64String: string,
   ): Promise<UploadApiResponse | UploadApiErrorResponse> {
-      const publicId = `prod_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+    const publicId = `prod_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
     return cloudinary.uploader.upload(base64String, {
       public_id: publicId,
       resource_type: 'auto',

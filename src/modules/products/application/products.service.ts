@@ -1,5 +1,8 @@
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
-import type { ProductFilters, ProductRepository } from '../domain/product.repository';
+import type {
+  ProductFilters,
+  ProductRepository,
+} from '../domain/product.repository';
 import type { Product } from '../domain/product.entity';
 
 @Injectable()
@@ -29,7 +32,8 @@ export class ProductsService {
 
   async findOne(id: number): Promise<Product> {
     const product = await this.repo.findById(id);
-    if (!product) throw new NotFoundException(`Producto con ID ${id} no encontrado`);
+    if (!product)
+      throw new NotFoundException(`Producto con ID ${id} no encontrado`);
     return product;
   }
 

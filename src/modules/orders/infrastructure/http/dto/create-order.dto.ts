@@ -14,27 +14,31 @@ import {
 import { Type, Transform } from 'class-transformer';
 
 class OrderItemDto {
-  @Transform(({ value }) => parseInt(String(value), 10))
+  @Transform(({ value }: { value: unknown }) => parseInt(String(value), 10))
   @IsInt()
   @IsNotEmpty()
   productoId!: number;
 
-  @Transform(({ value }) => (value !== undefined ? parseInt(String(value), 10) : value))
+  @Transform(({ value }: { value: string | number }) =>
+    value !== undefined ? parseInt(String(value), 10) : value,
+  )
   @IsInt()
   @IsOptional()
   tallaId?: number;
 
-  @Transform(({ value }) => (value !== undefined ? parseInt(String(value), 10) : value))
+  @Transform(({ value }: { value: string | number }) =>
+    value !== undefined ? parseInt(String(value), 10) : value,
+  )
   @IsInt()
   @IsOptional()
   colorId?: number;
 
-  @Transform(({ value }) => parseInt(String(value), 10))
+  @Transform(({ value }: { value: unknown }) => parseInt(String(value), 10))
   @IsInt()
   @IsPositive()
   cantidad!: number;
 
-  @Transform(({ value }) => parseFloat(String(value)))
+  @Transform(({ value }: { value: unknown }) => parseFloat(String(value)))
   @IsNumber()
   @IsPositive()
   @IsOptional()
@@ -76,7 +80,7 @@ export class CreateOrderDto {
 
   @IsString()
   @IsOptional()
-  @Transform(({ value }) =>
+  @Transform(({ value }: { value: unknown }) =>
     typeof value === 'string' ? value.toUpperCase() : value,
   )
   cuponCodigo?: string;

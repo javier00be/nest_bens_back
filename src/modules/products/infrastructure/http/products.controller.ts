@@ -1,5 +1,16 @@
 import { ApiTags, ApiBearerAuth, ApiConsumes, ApiBody } from '@nestjs/swagger';
-import { Controller, Get, Post, Body, Patch, Param, Delete, UseInterceptors, UploadedFiles, Query } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Patch,
+  Param,
+  Delete,
+  UseInterceptors,
+  UploadedFiles,
+  Query,
+} from '@nestjs/common';
 import { ProductsService } from '../../application/products.service';
 import { CreateProductDto } from './dto/create-product.dto';
 import { UpdateProductDto } from './dto/update-product.dto';
@@ -61,7 +72,7 @@ export class ProductsController {
   }
 
   private async processImages(
-    imagenes?: any[],
+    imagenes?: string[],
     files?: Express.Multer.File[],
   ): Promise<string[]> {
     const urls: string[] = [];
@@ -72,7 +83,7 @@ export class ProductsController {
       );
       results.forEach((res) => {
         if (res && 'secure_url' in res && res.secure_url) {
-          urls.push(res.secure_url);
+          urls.push(res.secure_url as string);
         }
       });
     }
@@ -84,9 +95,12 @@ export class ProductsController {
             if (img.startsWith('data:image')) {
               try {
                 const res = await this.cloudinaryService.uploadBase64(img);
-                return 'secure_url' in res ? res.secure_url : null;
+                return 'secure_url' in res ? (res.secure_url as string) : null;
               } catch (error) {
-                console.error('Error subiendo imagen base64 a Cloudinary:', error);
+                console.error(
+                  'Error subiendo imagen base64 a Cloudinary:',
+                  error,
+                );
                 return null;
               }
             }
@@ -124,9 +138,15 @@ export class ProductsController {
         estado: { type: 'string', enum: ['ACTIVO', 'INACTIVO'] },
         sku: { type: 'string' },
         tieneDescuento: { type: 'boolean' },
-        tipoDescuento: { type: 'string', enum: ['PORCENTAJE', 'VALOR_FIJO', 'SIN_DESCUENTO'] },
+        tipoDescuento: {
+          type: 'string',
+          enum: ['PORCENTAJE', 'VALOR_FIJO', 'SIN_DESCUENTO'],
+        },
         valorDescuento: { type: 'number' },
-        imagenes: { type: 'array', items: { type: 'string', format: 'binary' } },
+        imagenes: {
+          type: 'array',
+          items: { type: 'string', format: 'binary' },
+        },
       },
     },
   })
@@ -134,7 +154,10 @@ export class ProductsController {
     @Body() createProductDto: CreateProductDto,
     @UploadedFiles() files: Express.Multer.File[],
   ) {
-    const imagesUrls = await this.processImages(createProductDto.imagenes, files);
+    const imagesUrls = await this.processImages(
+      createProductDto.imagenes,
+      files,
+    );
     createProductDto.imagenes = imagesUrls;
     return this.productsService.create(createProductDto);
   }
@@ -142,7 +165,10 @@ export class ProductsController {
   @ApiBearerAuth()
   @ErpAccess()
   @Patch(':id')
-  async update(@Param('id') id: string, @Body() updateProductDto: UpdateProductDto) {
+  async update(
+    @Param('id') id: string,
+    @Body() updateProductDto: UpdateProductDto,
+  ) {
     if (updateProductDto.imagenes && Array.isArray(updateProductDto.imagenes)) {
       const imagesUrls = await this.processImages(updateProductDto.imagenes);
       updateProductDto.imagenes = imagesUrls;

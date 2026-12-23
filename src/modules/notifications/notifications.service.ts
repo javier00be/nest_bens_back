@@ -15,10 +15,7 @@ export class NotificationsService {
 
     let notifications = await this.prisma.notificacion.findMany({
       where: {
-        OR: [
-          { usuarioId },
-          ...(clienteId ? [{ clienteId }] : []),
-        ],
+        OR: [{ usuarioId }, ...(clienteId ? [{ clienteId }] : [])],
       },
       orderBy: { createdAt: 'desc' },
     });
@@ -30,7 +27,8 @@ export class NotificationsService {
           usuarioId,
           clienteId: clienteId || null,
           titulo: '¡Bienvenido a Bens!',
-          mensaje: 'Tu cuenta ha sido creada exitosamente. Explora nuestras prendas exclusivas y disfruta de la mejor calidad textil.',
+          mensaje:
+            'Tu cuenta ha sido creada exitosamente. Explora nuestras prendas exclusivas y disfruta de la mejor calidad textil.',
           tipo: 'INFO',
           enlace: '/catalog',
         },
@@ -38,7 +36,8 @@ export class NotificationsService {
           usuarioId,
           clienteId: clienteId || null,
           titulo: 'Configura tus direcciones de entrega',
-          mensaje: 'Agrega tu dirección principal en tu perfil para agilizar tus compras en el checkout.',
+          mensaje:
+            'Agrega tu dirección principal en tu perfil para agilizar tus compras en el checkout.',
           tipo: 'SISTEMA',
           enlace: '/profile',
         },
@@ -46,7 +45,8 @@ export class NotificationsService {
           usuarioId,
           clienteId: clienteId || null,
           titulo: 'Colección de temporada disponible',
-          mensaje: 'Revisa las nuevas camisas de lino y ternos con acabados de alta costura.',
+          mensaje:
+            'Revisa las nuevas camisas de lino y ternos con acabados de alta costura.',
           tipo: 'PROMO',
           enlace: '/catalog',
         },
@@ -58,10 +58,7 @@ export class NotificationsService {
 
       notifications = await this.prisma.notificacion.findMany({
         where: {
-          OR: [
-            { usuarioId },
-            ...(clienteId ? [{ clienteId }] : []),
-          ],
+          OR: [{ usuarioId }, ...(clienteId ? [{ clienteId }] : [])],
         },
         orderBy: { createdAt: 'desc' },
       });
@@ -74,10 +71,7 @@ export class NotificationsService {
     await this.prisma.notificacion.updateMany({
       where: {
         id,
-        OR: [
-          { usuarioId },
-          { cliente: { usuarioId } },
-        ],
+        OR: [{ usuarioId }, { cliente: { usuarioId } }],
       },
       data: { leida: true },
     });
@@ -87,10 +81,7 @@ export class NotificationsService {
   async markAllAsRead(usuarioId: number) {
     await this.prisma.notificacion.updateMany({
       where: {
-        OR: [
-          { usuarioId },
-          { cliente: { usuarioId } },
-        ],
+        OR: [{ usuarioId }, { cliente: { usuarioId } }],
       },
       data: { leida: true },
     });

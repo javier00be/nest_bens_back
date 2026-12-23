@@ -1,4 +1,9 @@
-import { ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  Inject,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
 import { PrismaService } from 'src/prisma/prisma.service';
@@ -29,14 +34,19 @@ export class AuthService {
 
     // No exponemos el password
     const { password: _, ...result } = user;
-    return result as AuthUser;
+    return result;
   }
 
   /**
    * Genera el JWT para un usuario ya validado (llamado desde el controller tras LocalStrategy).
    */
   async login(user: AuthUser): Promise<AuthToken> {
-    const payload = { correo: user.correo, sub: user.id, rol: user.rol, clienteId: user.cliente?.id ?? null };
+    const payload = {
+      correo: user.correo,
+      sub: user.id,
+      rol: user.rol,
+      clienteId: user.cliente?.id ?? null,
+    };
     return {
       access_token: this.jwtService.sign(payload),
       user,
@@ -65,7 +75,12 @@ export class AuthService {
     });
 
     // 4. Generar y retornar el token
-    const payload = { correo: newUser.correo, sub: newUser.id, rol: newUser.rol, clienteId: newUser.cliente?.id ?? null };
+    const payload = {
+      correo: newUser.correo,
+      sub: newUser.id,
+      rol: newUser.rol,
+      clienteId: newUser.cliente?.id ?? null,
+    };
     return {
       access_token: this.jwtService.sign(payload),
       user: newUser,
@@ -107,7 +122,9 @@ export class AuthService {
       }
 
       // 2. Actualizar o crear Cliente asociado
-      let cliente = await tx.cliente.findUnique({ where: { usuarioId: userId } });
+      const cliente = await tx.cliente.findUnique({
+        where: { usuarioId: userId },
+      });
       if (cliente) {
         await tx.cliente.update({
           where: { id: cliente.id },

@@ -33,8 +33,10 @@ export function toDomainProduct(raw: PrismaProductRaw): Product {
     marcaId: raw.marcaId,
     imagenes: Array.isArray(raw.imagenes) ? (raw.imagenes as string[]) : [],
     sku: raw.sku ?? undefined,
-    tipoDescuento: (raw.tipoDescuento as Product['tipoDescuento']) ?? 'SIN_DESCUENTO',
-    valorDescuento: raw.valorDescuento != null ? Number(raw.valorDescuento) : undefined,
+    tipoDescuento:
+      (raw.tipoDescuento as Product['tipoDescuento']) ?? 'SIN_DESCUENTO',
+    valorDescuento:
+      raw.valorDescuento != null ? Number(raw.valorDescuento) : undefined,
     createdAt: raw.createdAt,
     categoria: raw.categoria ?? undefined,
     marca: raw.marca ?? undefined,

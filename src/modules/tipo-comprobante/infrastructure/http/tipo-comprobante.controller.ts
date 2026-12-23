@@ -1,5 +1,13 @@
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
-import { Controller, Get, Post, Body, Patch, Param, Delete } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Patch,
+  Param,
+  Delete,
+} from '@nestjs/common';
 import { TipoComprobanteService } from '../../application/tipo-comprobante.service';
 import { CreateTipoComprobanteDto } from './dto/create-tipo-comprobante.dto';
 import { UpdateTipoComprobanteDto } from './dto/update-tipo-comprobante.dto';

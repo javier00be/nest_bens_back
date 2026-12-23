@@ -19,7 +19,8 @@ const RESPUESTAS: Record<string, { status: HttpStatus; message: string }> = {
   },
   P2034: {
     status: HttpStatus.CONFLICT,
-    message: 'Otra operación modificó estos datos a la vez. Inténtalo de nuevo.',
+    message:
+      'Otra operación modificó estos datos a la vez. Inténtalo de nuevo.',
   },
 };
 

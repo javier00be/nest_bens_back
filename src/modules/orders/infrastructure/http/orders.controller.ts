@@ -13,7 +13,12 @@ import {
 import { CreateOrderDto } from './dto/create-order.dto';
 import { ConfirmPaymentDto } from './dto/confirm-payment.dto';
 import { OrdersService } from '../../application/orders.service';
-import { ErpAccess, EcommerceAccess, Roles } from '../../../../common/decorators/roles.decorator';
+import {
+  ErpAccess,
+  EcommerceAccess,
+  Roles,
+} from '../../../../common/decorators/roles.decorator';
+import type { AuthRequest } from '../../../../common/types/auth-request';
 
 @ApiTags('Orders')
 @ApiBearerAuth()
@@ -25,20 +30,24 @@ export class OrdersController {
   // ERP y Ecommerce pueden crear pedidos
   @Roles('ADMINISTRADOR', 'VENDEDOR', 'CLIENTE')
   @Post()
-  create(@Body() dto: CreateOrderDto, @Request() req) {
+  create(@Body() dto: CreateOrderDto, @Request() req: AuthRequest) {
     // Un cliente del ecommerce solo puede comprar para sí mismo y al precio
     // del catálogo: el cliente, el usuario y el precio salen del token y de la
     // base de datos, nunca del cuerpo de la petición.
     if (req.user?.rol === 'CLIENTE') {
       if (!req.user.clienteId) {
-        throw new ForbiddenException('Tu cuenta no tiene un perfil de cliente asociado.');
+        throw new ForbiddenException(
+          'Tu cuenta no tiene un perfil de cliente asociado.',
+        );
       }
       return this.ordersService.create({
         ...dto,
         clienteId: req.user.clienteId,
         usuarioId: req.user.userId,
         origen: 'ECOMMERCE',
-        detalles: dto.detalles.map(({ precioUnitario: _p, omitirDescuento: _o, ...d }) => d),
+        detalles: dto.detalles.map(
+          ({ precioUnitario: _p, omitirDescuento: _o, ...d }) => d,
+        ),
       });
     }
     return this.ordersService.create(dto);
@@ -52,7 +61,7 @@ export class OrdersController {
   // El cliente ve solo sus propios pedidos
   @EcommerceAccess()
   @Get('my')
-  getMyOrders(@Request() req) {
+  getMyOrders(@Request() req: AuthRequest) {
     return this.ordersService.findMyOrders(req.user.userId);
   }
 
@@ -66,7 +75,11 @@ export class OrdersController {
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: ConfirmPaymentDto,
   ) {
-    return this.ordersService.confirmPayment(id, dto.medioPagoId, dto.tipoComprobanteId);
+    return this.ordersService.confirmPayment(
+      id,
+      dto.medioPagoId,
+      dto.tipoComprobanteId,
+    );
   }
 
   @Patch(':id/cancel')
