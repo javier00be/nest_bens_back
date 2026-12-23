@@ -30,6 +30,7 @@ import { ReviewsModule } from './modules/reviews/reviews.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
 
 import { BannersModule } from './modules/banners/banners.module';
+import { HomeBlocksModule } from './modules/home-blocks/home-blocks.module';
 
 // Módulos migrados a Arquitectura Hexagonal (completos)
 import { AuthModule } from './modules/auth/infrastructure/http/auth.module';
@@ -39,6 +40,7 @@ import { InventoryModule } from './modules/inventory/infrastructure/http/invento
   imports: [
     PrismaModule,
     BannersModule,
+    HomeBlocksModule,
     // Hexagonales
     PurchasesModule,
     ItemsModule,
