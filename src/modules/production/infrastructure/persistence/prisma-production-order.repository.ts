@@ -1,4 +1,5 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import type { EstadoProduccion, Prisma } from '@prisma/client';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { buscarVariante } from 'src/prisma/buscar-variante';
 import { moverStock } from 'src/prisma/mover-stock';
@@ -52,17 +53,39 @@ export class PrismaProductionOrderRepository implements ProductionOrderRepositor
     }) as unknown as ProductionOrder | null;
   }
 
+  /** Cambia la orden solo si sigue en uno de los estados esperados: de dos peticiones a la vez, pasa una. */
+  private async cambiarEstado(
+    tx: Prisma.TransactionClient,
+    id: number,
+    desde: EstadoProduccion[],
+    data: Prisma.OrdenProduccionUpdateManyMutationInput,
+  ): Promise<void> {
+    const { count } = await tx.ordenProduccion.updateMany({
+      where: { id, estado: { in: desde } },
+      data,
+    });
+    if (count === 0)
+      throw new ConflictException(`La orden ${id} acaba de cambiar. Vuelve a cargarla.`);
+  }
+
   async start(id: number): Promise<ProductionOrder> {
-    return this.prisma.ordenProduccion.update({
-      where: { id },
-      data: { estado: 'EN_PROCESO', fechaInicio: new Date() },
-      include: ORDER_INCLUDE,
-    }) as unknown as ProductionOrder;
+    await this.cambiarEstado(this.prisma, id, ['PENDIENTE'], {
+      estado: 'EN_PROCESO',
+      fechaInicio: new Date(),
+    });
+    return (await this.findById(id)) as ProductionOrder;
   }
 
   async complete(id: number, cantidadProducida: number): Promise<ProductionOrder> {
     return this.prisma.$transaction(async (tx) => {
-      // 1. Cargar la orden con la receta completa del producto
+      // 1. Cerrar la orden antes de mover stock; si algo falla después, se deshace todo
+      await this.cambiarEstado(tx, id, ['EN_PROCESO'], {
+        cantidadProducida,
+        estado: 'COMPLETADO',
+        fechaFin: new Date(),
+      });
+
+      // 2. Cargar la orden con la receta completa del producto
       const orden = await tx.ordenProduccion.findUnique({
         where: { id },
         include: {
@@ -76,7 +99,7 @@ export class PrismaProductionOrderRepository implements ProductionOrderRepositor
 
       if (!orden) throw new NotFoundException(`Orden ${id} no encontrada`);
 
-      // 2. Verificar disponibilidad de materiales
+      // 3. Verificar disponibilidad de materiales
       for (const item of orden.producto.receta) {
         const necesario = Number(item.cantidad) * cantidadProducida;
         const disponible = Number(item.articulo.cantidad);
@@ -89,7 +112,7 @@ export class PrismaProductionOrderRepository implements ProductionOrderRepositor
         }
       }
 
-      // 3. Descontar materiales del stock de artículos
+      // 4. Descontar materiales del stock de artículos
       for (const item of orden.producto.receta) {
         const necesario = Number(item.cantidad) * cantidadProducida;
         const { count } = await tx.articulo.updateMany({
@@ -101,28 +124,19 @@ export class PrismaProductionOrderRepository implements ProductionOrderRepositor
         }
       }
 
-      // 4. Agregar stock al inventario de la variante producida
+      // 5. Agregar stock al inventario de la variante producida
       const inventario = await buscarVariante(tx, orden.productoId, orden.tallaId, orden.colorId);
       await moverStock(tx, inventario.id, cantidadProducida, 'INGRESO', `PRODUCCION-${id}`);
 
-      // 5. Cerrar la orden de producción
-      return tx.ordenProduccion.update({
+      return tx.ordenProduccion.findUnique({
         where: { id },
-        data: {
-          cantidadProducida,
-          estado: 'COMPLETADO',
-          fechaFin: new Date(),
-        },
         include: ORDER_INCLUDE,
       }) as unknown as ProductionOrder;
     });
   }
 
   async cancel(id: number): Promise<ProductionOrder> {
-    return this.prisma.ordenProduccion.update({
-      where: { id },
-      data: { estado: 'CANCELADO' },
-      include: ORDER_INCLUDE,
-    }) as unknown as ProductionOrder;
+    await this.cambiarEstado(this.prisma, id, ['PENDIENTE', 'EN_PROCESO'], { estado: 'CANCELADO' });
+    return (await this.findById(id)) as ProductionOrder;
   }
 }
