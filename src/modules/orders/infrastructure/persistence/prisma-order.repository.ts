@@ -162,12 +162,16 @@ export class PrismaOrderRepository implements OrderRepository {
       if (pedido.estado === 'CANCELADO')
         throw new ConflictException(`El pedido ${id} está cancelado`);
 
-      // 1. Marcar pedido como PAGADO
+      // 1. Marcar pedido como PAGADO (si otra petición lo canceló o cobró antes, no se cobra)
+      const { count } = await tx.pedido.updateMany({
+        where: { id, estado: pedido.estado, estadoPago: pedido.estadoPago },
+        data: { estado: 'PAGADO', estadoPago: 'PAGADO' },
+      });
+      if (count === 0)
+        throw new ConflictException(`El pedido ${id} acaba de cambiar. Vuelve a cargarlo.`);
       const updated = await tx.pedido.update({
         where: { id },
         data: {
-          estado: 'PAGADO',
-          estadoPago: 'PAGADO',
           medioPagoId,
           ...(tipoComprobanteId && { tipoComprobanteId }),
         },
@@ -237,7 +241,15 @@ export class PrismaOrderRepository implements OrderRepository {
         },
       });
 
-      // 2. Devolver stock y registrar movimiento DEVOLUCION
+      // 2. Devolver el uso del cupón
+      if (pedido.cuponId) {
+        await tx.cupon.updateMany({
+          where: { id: pedido.cuponId, usosActuales: { gt: 0 } },
+          data: { usosActuales: { decrement: 1 } },
+        });
+      }
+
+      // 3. Devolver stock y registrar movimiento DEVOLUCION
       for (const item of pedido.detalles) {
         const inv = await tx.inventario.findFirst({
           where: {

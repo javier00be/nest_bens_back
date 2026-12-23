@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { ConflictException, Injectable } from '@nestjs/common';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { LogisticRepository } from '../../domain/logistic.repository';
 import { DeliverData, Logistic } from '../../domain/logistic.entity';
@@ -39,23 +39,30 @@ export class PrismaLogisticRepository implements LogisticRepository {
   }
 
   async dispatch(id: number): Promise<Logistic> {
-    return this.prisma.pedido.update({
-      where: { id },
+    const { count } = await this.prisma.pedido.updateMany({
+      where: { id, estado: 'PAGADO' },
       data: { estado: 'EN_CAMINO' },
-      include: PEDIDO_INCLUDE,
-    }) as unknown as Logistic;
+    });
+    return this.trasCambio(id, count);
   }
 
   async deliver(id: number, data: DeliverData): Promise<Logistic> {
-    return this.prisma.pedido.update({
-      where: { id },
+    const { count } = await this.prisma.pedido.updateMany({
+      where: { id, estado: { in: ['PAGADO', 'EN_CAMINO'] } },
       data: {
         estado: 'ENTREGADO',
         fechaEntrega: data.fechaEntrega ? new Date(data.fechaEntrega) : new Date(),
         ...(data.direccionEnvio && { direccionEnvio: data.direccionEnvio }),
         ...(data.observaciones && { observaciones: data.observaciones }),
       },
-      include: PEDIDO_INCLUDE,
-    }) as unknown as Logistic;
+    });
+    return this.trasCambio(id, count);
+  }
+
+  /** Si nadie cambió el pedido entre la comprobación y el guardado, lo devuelve. */
+  private async trasCambio(id: number, count: number): Promise<Logistic> {
+    if (count === 0)
+      throw new ConflictException(`El pedido ${id} acaba de cambiar. Vuelve a cargarlo.`);
+    return (await this.findById(id)) as Logistic;
   }
 }

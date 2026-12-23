@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { SaleRepository } from '../../domain/sale.repository';
 import { Sale } from '../../domain/sale.entity';
@@ -53,10 +53,16 @@ export class PrismaSaleRepository implements SaleRepository {
       const venta = await tx.venta.findUnique({ where: { id } });
       if (!venta) throw new NotFoundException(`Venta con ID ${id} no encontrada`);
       // HU-028: al anular la venta, el pedido vuelve a estado PENDIENTE
-      await tx.pedido.update({
-        where: { id: venta.pedidoId },
+      // Solo si no ha salido del almacén: después podría cancelarse y devolver
+      // al stock prendas que ya no están.
+      const { count } = await tx.pedido.updateMany({
+        where: { id: venta.pedidoId, estado: 'PAGADO' },
         data: { estado: 'PENDIENTE', estadoPago: 'PENDIENTE' },
       });
+      if (count === 0)
+        throw new ConflictException(
+          `No se puede anular la venta ${id}: el pedido ${venta.pedidoId} ya fue despachado o entregado.`,
+        );
       await tx.venta.delete({ where: { id } });
     });
   }

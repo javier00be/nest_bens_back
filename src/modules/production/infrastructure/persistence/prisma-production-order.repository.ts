@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from 'src/prisma/prisma.service';
+import { buscarVariante } from 'src/prisma/buscar-variante';
 import { moverStock } from 'src/prisma/mover-stock';
 import { ProductionOrderRepository } from '../../domain/production-order.repository';
 import { ProductionOrder } from '../../domain/production-order.entity';
@@ -16,11 +17,17 @@ export class PrismaProductionOrderRepository implements ProductionOrderRepositor
   constructor(private readonly prisma: PrismaService) {}
 
   async create(order: ProductionOrder): Promise<ProductionOrder> {
+    const variante = await buscarVariante(
+      this.prisma,
+      order.productoId,
+      order.tallaId,
+      order.colorId,
+    );
     return this.prisma.ordenProduccion.create({
       data: {
         productoId: order.productoId,
-        tallaId: order.tallaId ?? null,
-        colorId: order.colorId ?? null,
+        tallaId: variante.tallaId,
+        colorId: variante.colorId,
         cantidadPlanificada: order.cantidadPlanificada,
         cantidadProducida: 0,
         estado: 'PENDIENTE',
@@ -95,17 +102,8 @@ export class PrismaProductionOrderRepository implements ProductionOrderRepositor
       }
 
       // 4. Agregar stock al inventario de la variante producida
-      const inventario = await tx.inventario.findFirst({
-        where: {
-          productoId: orden.productoId,
-          tallaId: orden.tallaId ?? undefined,
-          colorId: orden.colorId ?? undefined,
-        },
-      });
-
-      if (inventario) {
-        await moverStock(tx, inventario.id, cantidadProducida, 'INGRESO', `PRODUCCION-${id}`);
-      }
+      const inventario = await buscarVariante(tx, orden.productoId, orden.tallaId, orden.colorId);
+      await moverStock(tx, inventario.id, cantidadProducida, 'INGRESO', `PRODUCCION-${id}`);
 
       // 5. Cerrar la orden de producción
       return tx.ordenProduccion.update({
