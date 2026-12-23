@@ -33,6 +33,14 @@ export class PrismaReviewRepository implements ReviewRepository {
     return linked.id;
   }
 
+  async hasPurchased(clienteId: number, productoId: number): Promise<boolean> {
+    const compra = await this.prisma.detalle_Pedido.findFirst({
+      where: { productoId, pedido: { clienteId, estadoPago: 'PAGADO' } },
+      select: { id: true },
+    });
+    return compra !== null;
+  }
+
   async create(
     clienteId: number,
     data: { productoId: number; calificacion: number; comentario: string },

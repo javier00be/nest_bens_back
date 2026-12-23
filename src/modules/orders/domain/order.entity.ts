@@ -1,3 +1,4 @@
+import { round2 } from '../../../common/utils/money';
 import { OrderItem } from './order-item.entity';
 import { Coupon } from '../../coupons/domain/coupon.entity';
 
@@ -24,8 +25,8 @@ export class Order {
 
   private calculateTotals(): void {
     // 1. Sumamos subtotales y descuentos de los productos individuales
-    this.subtotal = this.items.reduce((acc, item) => acc + item.subtotal, 0);
-    this.descuento = this.items.reduce((acc, item) => acc + item.descuento, 0);
+    this.subtotal = round2(this.items.reduce((acc, item) => acc + item.subtotal, 0));
+    this.descuento = round2(this.items.reduce((acc, item) => acc + item.descuento, 0));
 
     // Por defecto, el total es el subtotal
     this.total = this.subtotal;
@@ -39,15 +40,18 @@ export class Order {
     }
 
     // El descuento del cupón se aplica sobre el subtotal que ya tiene los descuentos por producto
-    this.descuentoCupon = coupon.calculateDiscount(this.subtotal);
-    this.descuento += this.descuentoCupon;
+    this.descuentoCupon = round2(coupon.calculateDiscount(this.subtotal));
+    this.descuento = round2(this.descuento + this.descuentoCupon);
 
-    this.total -= this.descuentoCupon;
+    this.total = round2(this.total - this.descuentoCupon);
     this.cuponId = coupon.id;
   }
 
-  addTaxes(taxRate: number): void {
-    this.impuesto = this.total * taxRate;
-    this.total += this.impuesto;
+  /**
+   * Los precios ya incluyen IGV: se calcula cuánto del total corresponde al
+   * impuesto, sin sumarlo otra vez. Llamar después de aplicar el cupón.
+   */
+  desglosarIgv(tasa: number): void {
+    this.impuesto = round2(this.total - this.total / (1 + tasa));
   }
 }

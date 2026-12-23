@@ -1,4 +1,4 @@
-import { IsArray, IsHexColor, IsNumber, IsOptional, IsString } from 'class-validator';
+import { IsArray, IsHexColor, IsIn, IsNumber, IsOptional, IsPositive, IsString, Min } from 'class-validator';
 import { Transform } from 'class-transformer';
 
 export class CreateProductDto {
@@ -12,6 +12,7 @@ export class CreateProductDto {
   descripcion?: string;
 
   @IsNumber()
+  @IsPositive()
   precio: number;
 
   @IsNumber()
@@ -30,7 +31,7 @@ export class CreateProductDto {
   @IsOptional()
   tallas?: string[];
 
-  @IsString()
+  @IsIn(['ACTIVO', 'INACTIVO'])
   @IsOptional()
   estado?: 'ACTIVO' | 'INACTIVO';
 
@@ -38,11 +39,12 @@ export class CreateProductDto {
   @IsOptional()
   sku?: string;
 
-  @IsString()
+  @IsIn(['PORCENTAJE', 'VALOR_FIJO', 'SIN_DESCUENTO'])
   @IsOptional()
   tipoDescuento?: 'PORCENTAJE' | 'VALOR_FIJO' | 'SIN_DESCUENTO';
 
   @IsNumber()
+  @Min(0)
   @IsOptional()
   @Transform(({ value }) => (value ? Number(value) : value))
   valorDescuento?: number;

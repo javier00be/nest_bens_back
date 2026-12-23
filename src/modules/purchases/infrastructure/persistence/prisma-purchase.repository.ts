@@ -1,5 +1,6 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from 'src/prisma/prisma.service';
+import { moverStock } from 'src/prisma/mover-stock';
 import { PurchaseRepository } from '../../domain/purchase.repository';
 import { Purchase } from '../../domain/purchase.entity';
 
@@ -41,24 +42,7 @@ export class PrismaPurchaseRepository implements PurchaseRepository {
           });
 
           if (inv) {
-            const stockAntes = inv.stock;
-            const stockDespues = stockAntes + detalle.cantidad;
-
-            await tx.inventario.update({
-              where: { id: inv.id },
-              data: { stock: stockDespues },
-            });
-
-            await tx.movimientoInventario.create({
-              data: {
-                inventarioId: inv.id,
-                tipo: 'INGRESO',
-                cantidad: detalle.cantidad,
-                stockAntes,
-                stockDespues,
-                referencia: `COMPRA-${compra.id}`,
-              },
-            });
+            await moverStock(tx, inv.id, detalle.cantidad, 'INGRESO', `COMPRA-${compra.id}`);
           }
         }
       } else {
@@ -120,7 +104,7 @@ export class PrismaPurchaseRepository implements PurchaseRepository {
       });
 
       if (!compra) throw new NotFoundException(`Compra ${id} no encontrada`);
-      if (compra.estado === 'ANULADO') throw new Error(`La compra ${id} ya está anulada`);
+      if (compra.estado === 'ANULADO') throw new ConflictException(`La compra ${id} ya está anulada`);
 
       // Revertir stock de inventario si es tipo PRODUCTO
       if (compra.tipo === 'PRODUCTO') {

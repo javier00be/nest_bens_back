@@ -6,15 +6,26 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../../../../prisma/prisma.service';
 import { Order } from '../../domain/order.entity';
-import { OrderRepository } from '../../domain/order.repository';
+import { OrderRepository, VarianteProducto } from '../../domain/order.repository';
+import { moverStock } from '../../../../prisma/mover-stock';
 
 @Injectable()
 export class PrismaOrderRepository implements OrderRepository {
   constructor(private readonly prisma: PrismaService) {}
 
+  async findVariants(productIds: number[]): Promise<VarianteProducto[]> {
+    const rows = await this.prisma.inventario.findMany({
+      where: { productoId: { in: productIds } },
+      select: { productoId: true, tallaId: true, colorId: true, precio: true },
+    });
+    return rows.map((r) => ({ ...r, precio: Number(r.precio) }));
+  }
+
   async save(order: Order): Promise<any> {
     return this.prisma.$transaction(async (tx) => {
-      // 1. Verificar stock suficiente antes de proceder
+      // 1. Localizar la variante de cada ítem. Se ordenan por id para que dos
+      //    pedidos simultáneos bloqueen las filas en el mismo orden.
+      const lineas: { inventarioId: number; cantidad: number }[] = [];
       for (const item of order.items) {
         const inv = await tx.inventario.findFirst({
           where: {
@@ -22,21 +33,37 @@ export class PrismaOrderRepository implements OrderRepository {
             tallaId: item.tallaId,
             colorId: item.colorId,
           },
+          select: { id: true },
         });
-
         if (!inv) {
           throw new BadRequestException(
             `No existe registro de inventario para el producto ${item.productoId}`,
           );
         }
-        if (inv.stock < item.cantidad) {
-          throw new BadRequestException(
-            `Stock insuficiente para el producto ${item.productoId}. Disponible: ${inv.stock}, solicitado: ${item.cantidad}`,
-          );
+        lineas.push({ inventarioId: inv.id, cantidad: item.cantidad });
+      }
+      lineas.sort((x, y) => x.inventarioId - y.inventarioId);
+
+      // 2. Consumir el cupón solo si todavía le quedan usos. Va antes de crear el
+      //    pedido: al revés, dos pedidos con el mismo cupón se bloquean entre sí.
+      if (order.cuponId) {
+        const { count } = await tx.cupon.updateMany({
+          where: {
+            id: order.cuponId,
+            activo: true,
+            OR: [
+              { usosMaximos: null },
+              { usosActuales: { lt: tx.cupon.fields.usosMaximos } },
+            ],
+          },
+          data: { usosActuales: { increment: 1 } },
+        });
+        if (count === 0) {
+          throw new BadRequestException('El cupón ya no tiene usos disponibles.');
         }
       }
 
-      // 2. Crear el pedido
+      // 3. Crear el pedido
       const savedOrder = await tx.pedido.create({
         data: {
           clienteId: order.clienteId,
@@ -67,42 +94,9 @@ export class PrismaOrderRepository implements OrderRepository {
         },
       });
 
-      // 3. Descontar stock y registrar movimiento
-      for (const item of order.items) {
-        const inv = await tx.inventario.findFirst({
-          where: {
-            productoId: item.productoId,
-            tallaId: item.tallaId,
-            colorId: item.colorId,
-          },
-        });
-
-        const stockAntes = inv!.stock;
-        const stockDespues = stockAntes - item.cantidad;
-
-        await tx.inventario.update({
-          where: { id: inv!.id },
-          data: { stock: stockDespues },
-        });
-
-        await tx.movimientoInventario.create({
-          data: {
-            inventarioId: inv!.id,
-            tipo: 'EGRESO',
-            cantidad: item.cantidad,
-            stockAntes,
-            stockDespues,
-            referencia: `PEDIDO-${savedOrder.id}`,
-          },
-        });
-      }
-
-      // 4. Si hay cupón, incrementar el uso
-      if (order.cuponId) {
-        await tx.cupon.update({
-          where: { id: order.cuponId },
-          data: { usosActuales: { increment: 1 } },
-        });
+      // 4. Descontar stock y registrar movimiento (falla si no alcanza)
+      for (const { inventarioId, cantidad } of lineas) {
+        await moverStock(tx, inventarioId, -cantidad, 'EGRESO', `PEDIDO-${savedOrder.id}`);
       }
 
       // 5. Retornar con todas las relaciones
@@ -163,7 +157,7 @@ export class PrismaOrderRepository implements OrderRepository {
       });
 
       if (!pedido) throw new NotFoundException(`Pedido ${id} no encontrado`);
-      if (pedido.estado === 'PAGADO')
+      if (pedido.estadoPago === 'PAGADO')
         throw new ConflictException(`El pedido ${id} ya fue pagado`);
       if (pedido.estado === 'CANCELADO')
         throw new ConflictException(`El pedido ${id} está cancelado`);
@@ -219,12 +213,18 @@ export class PrismaOrderRepository implements OrderRepository {
         throw new ConflictException(
           `No se puede cancelar un pedido ya entregado`,
         );
-      if (pedido.estado === 'PAGADO')
+      if (pedido.estadoPago === 'PAGADO')
         throw new ConflictException(
           `No se puede cancelar un pedido pagado. Emite una devolución`,
         );
 
-      // 1. Cancelar pedido
+      // 1. Cancelar pedido (si otra petición lo cambió antes, no se devuelve stock dos veces)
+      const { count } = await tx.pedido.updateMany({
+        where: { id, estado: pedido.estado, estadoPago: pedido.estadoPago },
+        data: { estado: 'CANCELADO' },
+      });
+      if (count === 0)
+        throw new ConflictException(`El pedido ${id} acaba de cambiar. Vuelve a cargarlo.`);
       const updated = await tx.pedido.update({
         where: { id },
         data: { estado: 'CANCELADO', estadoPago: 'FALLIDO' },
@@ -248,24 +248,7 @@ export class PrismaOrderRepository implements OrderRepository {
         });
 
         if (inv) {
-          const stockAntes = inv.stock;
-          const stockDespues = stockAntes + item.cantidad;
-
-          await tx.inventario.update({
-            where: { id: inv.id },
-            data: { stock: stockDespues },
-          });
-
-          await tx.movimientoInventario.create({
-            data: {
-              inventarioId: inv.id,
-              tipo: 'DEVOLUCION',
-              cantidad: item.cantidad,
-              stockAntes,
-              stockDespues,
-              referencia: `CANCELACION-PEDIDO-${id}`,
-            },
-          });
+          await moverStock(tx, inv.id, item.cantidad, 'DEVOLUCION', `CANCELACION-PEDIDO-${id}`);
         }
       }
 

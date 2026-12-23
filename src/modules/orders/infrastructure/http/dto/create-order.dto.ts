@@ -1,4 +1,5 @@
 import {
+  ArrayNotEmpty,
   IsArray,
   IsBoolean,
   IsEnum,
@@ -30,7 +31,7 @@ class OrderItemDto {
 
   @Transform(({ value }) => parseInt(String(value), 10))
   @IsInt()
-  @IsNotEmpty()
+  @IsPositive()
   cantidad!: number;
 
   @Transform(({ value }) => parseFloat(String(value)))
@@ -87,6 +88,6 @@ export class CreateOrderDto {
   @IsArray()
   @ValidateNested({ each: true })
   @Type(() => OrderItemDto)
-  @IsNotEmpty()
+  @ArrayNotEmpty()
   detalles!: OrderItemDto[];
 }

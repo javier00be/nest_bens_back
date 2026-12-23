@@ -27,8 +27,10 @@ export class UsersService {
     return this.repo.findById(id);
   }
 
-  update(id: number, user: Partial<User>): Promise<User> {
-    return this.repo.update(id, user);
+  async update(id: number, data: Partial<User> & { password?: string }): Promise<User> {
+    const { password, ...user } = data;
+    if (!password) return this.repo.update(id, user);
+    return this.repo.update(id, { ...user, password: await bcrypt.hash(password, 10) } as Partial<User>);
   }
 
   remove(id: number): Promise<void> {

@@ -26,7 +26,7 @@ export class Coupon {
 
   calculateDiscount(subtotal: number): number {
     if (this.tipo === 'PORCENTAJE') {
-      return subtotal * (this.valor / 100);
+      return subtotal * (Math.min(this.valor, 100) / 100);
     }
     return Math.min(this.valor, subtotal); // No puede descontar más del subtotal
   }

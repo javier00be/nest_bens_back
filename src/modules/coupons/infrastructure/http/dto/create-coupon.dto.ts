@@ -1,4 +1,4 @@
-import { IsString, IsNotEmpty, IsNumber, IsEnum, IsOptional, IsBoolean, IsDateString, IsInt } from 'class-validator';
+import { IsString, IsNotEmpty, IsNumber, IsEnum, IsOptional, IsBoolean, IsDateString, IsInt, IsPositive, Min } from 'class-validator';
 import { Transform } from 'class-transformer';
 import { TipoCupon } from '@prisma/client';
 
@@ -14,16 +14,18 @@ export class CreateCouponDto {
   descripcion?: string;
 
   @IsNumber()
-  @IsNotEmpty()
+  @IsPositive()
   valor: number;
 
   @IsEnum(TipoCupon)
   @IsOptional()
   tipo?: TipoCupon;
 
+  // null = usos ilimitados
   @IsInt()
+  @Min(1)
   @IsOptional()
-  usosMaximos?: number;
+  usosMaximos?: number | null;
 
   @IsDateString()
   @IsOptional()

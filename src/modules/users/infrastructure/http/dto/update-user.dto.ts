@@ -1,4 +1,5 @@
-import { IsEmail, IsOptional, IsString, MinLength } from 'class-validator';
+import { Rol } from '@prisma/client';
+import { IsEmail, IsEnum, IsOptional, IsString, MinLength } from 'class-validator';
 
 export class UpdateUserDto {
   @IsEmail()
@@ -10,7 +11,7 @@ export class UpdateUserDto {
   @MinLength(6)
   password?: string;
 
-  @IsString()
+  @IsEnum(Rol)
   @IsOptional()
-  rol?: string;
+  rol?: Rol;
 }

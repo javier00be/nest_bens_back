@@ -1,3 +1,5 @@
+import { round2 } from '../../../common/utils/money';
+
 export class OrderItem {
   constructor(
     public readonly productoId: number,
@@ -26,8 +28,9 @@ export class OrderItem {
       descuentoUnitario = valorDescuentoProducto;
     }
 
-    const precioConDescuento = precio - descuentoUnitario;
-    const subtotal = precioConDescuento * cantidad;
+    // El descuento nunca puede superar el precio; los importes van en céntimos exactos.
+    descuentoUnitario = round2(Math.min(descuentoUnitario, precio));
+    const subtotal = round2((precio - descuentoUnitario) * cantidad);
 
     return new OrderItem(
       productoId,
@@ -35,7 +38,7 @@ export class OrderItem {
       colorId,
       cantidad,
       precio,
-      descuentoUnitario * cantidad,
+      round2(descuentoUnitario * cantidad),
       subtotal,
     );
   }

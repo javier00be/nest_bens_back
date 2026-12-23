@@ -3,11 +3,12 @@ import { Controller, Get, Post, Body, Patch, Param, Delete } from '@nestjs/commo
 import { UsersService } from '../../application/users.service';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
-import { ErpAccess } from '../../../../common/decorators/roles.decorator';
+import { Roles } from '../../../../common/decorators/roles.decorator';
 
 @ApiTags('Users')
 @ApiBearerAuth()
-@ErpAccess()
+// Solo un administrador gestiona cuentas: así un vendedor no puede darse más permisos.
+@Roles('ADMINISTRADOR')
 @Controller('users')
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}

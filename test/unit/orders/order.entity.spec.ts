@@ -109,19 +109,19 @@ describe('Order.applyCoupon()', () => {
   });
 });
 
-describe('Order.addTaxes()', () => {
-  it('agrega impuesto sobre el total y actualiza total', () => {
-    const order = makeOrder([makeItem(100, 1)]);
-    order.addTaxes(0.18); // IGV 18%
-    expect(order.impuesto).toBeCloseTo(18);
-    expect(order.total).toBeCloseTo(118);
+describe('Order.desglosarIgv()', () => {
+  it('separa el IGV incluido sin cambiar el total', () => {
+    const order = makeOrder([makeItem(118, 1)]);
+    order.desglosarIgv(0.18);
+    expect(order.impuesto).toBe(18);
+    expect(order.total).toBe(118);
   });
 
-  it('no modifica nada si el impuesto es 0', () => {
-    const order = makeOrder([makeItem(100, 1)]);
-    const totalAntes = order.total;
-    order.addTaxes(0);
-    expect(order.impuesto).toBe(0);
-    expect(order.total).toBe(totalAntes);
+  it('se calcula sobre el total ya rebajado por el cupón', () => {
+    const order = makeOrder([makeItem(236, 1)]);
+    order.applyCoupon(new Coupon(9, 'MITAD', 50, 'PORCENTAJE', null, 0, true, null));
+    order.desglosarIgv(0.18);
+    expect(order.total).toBe(118);
+    expect(order.impuesto).toBe(18);
   });
 });

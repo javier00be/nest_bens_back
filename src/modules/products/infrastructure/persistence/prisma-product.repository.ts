@@ -1,4 +1,4 @@
-import { Injectable, InternalServerErrorException } from '@nestjs/common';
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { ProductFilters, ProductRepository } from '../../domain/product.repository';
 import { Product } from '../../domain/product.entity';
@@ -108,9 +108,18 @@ export class PrismaProductRepository implements ProductRepository {
 
   async update(id: number, product: Partial<Product>): Promise<Product> {
     const { color, tallas, ...productoData } = product;
-    return this.prisma.producto.update({
-      where: { id },
-      data: productoData as any,
+    return this.prisma.$transaction(async (tx) => {
+      const antes = await tx.producto.findUnique({ where: { id }, select: { precio: true } });
+      if (!antes) throw new NotFoundException(`Producto con ID ${id} no encontrado`);
+      const actualizado = await tx.producto.update({ where: { id }, data: productoData as any });
+      // Las variantes que usaban el precio base lo siguen; las de precio propio no cambian.
+      if (productoData.precio !== undefined) {
+        await tx.inventario.updateMany({
+          where: { productoId: id, precio: antes.precio },
+          data: { precio: productoData.precio },
+        });
+      }
+      return actualizado;
     }) as unknown as Product;
   }
 
@@ -200,6 +209,25 @@ export class PrismaProductRepository implements ProductRepository {
   }
 
   async delete(id: number): Promise<void> {
-    await this.prisma.producto.delete({ where: { id } });
+    await this.prisma.$transaction(async (tx) => {
+      const usos = await tx.producto.findUnique({
+        where: { id },
+        select: {
+          _count: { select: { detallesPedido: true, detallesCompra: true, ordenesProduccion: true } },
+        },
+      });
+      if (!usos) throw new NotFoundException(`Producto con ID ${id} no encontrado`);
+      const movimientos = await tx.movimientoInventario.count({ where: { inventario: { productoId: id } } });
+      const { detallesPedido, detallesCompra, ordenesProduccion } = usos._count;
+      if (detallesPedido + detallesCompra + ordenesProduccion + movimientos > 0) {
+        throw new ConflictException(
+          'No se puede eliminar: el producto ya tiene ventas, compras o movimientos. Márcalo como INACTIVO.',
+        );
+      }
+      await tx.producto_Articulo.deleteMany({ where: { productoId: id } });
+      await tx.inventario.deleteMany({ where: { productoId: id } });
+      await tx.color.deleteMany({ where: { productoId: id } });
+      await tx.producto.delete({ where: { id } });
+    });
   }
 }

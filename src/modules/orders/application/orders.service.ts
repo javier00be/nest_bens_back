@@ -6,6 +6,9 @@ import type { OrderRepository } from '../domain/order.repository';
 import type { CouponRepository } from '../../coupons/domain/coupon.repository';
 import type { ProductRepository } from '../../products/domain/product.repository';
 
+/** IGV vigente en Perú, ya incluido en los precios de venta. */
+const IGV = 0.18;
+
 @Injectable()
 export class OrdersService {
   constructor(
@@ -27,18 +30,38 @@ export class OrdersService {
       throw new NotFoundException('Uno o más productos no fueron encontrados.');
     }
 
-    // 2. Crear los ítems del pedido con precios y descuentos reales
+    // 2. Resolver la variante (talla/color): define el stock y el precio
+    const variantes = await this.orderRepository.findVariants(uniqueProductIds);
+    const elegir = (d: CreateOrderInput['detalles'][number]) => {
+      const posibles = variantes.filter(
+        (v) =>
+          v.productoId === d.productoId &&
+          (d.tallaId === undefined || v.tallaId === d.tallaId) &&
+          (d.colorId === undefined || v.colorId === d.colorId),
+      );
+      const nombre = products.find((p) => p.id === d.productoId)!.nombre;
+      if (posibles.length === 0) {
+        throw new BadRequestException(`"${nombre}" no está disponible en esa talla y color.`);
+      }
+      if (posibles.length > 1) {
+        throw new BadRequestException(`Elige la talla y el color de "${nombre}".`);
+      }
+      return posibles[0];
+    };
+
+    // 3. Crear los ítems del pedido con precios y descuentos reales
     const orderItems = dto.detalles.map((detail) => {
       const product = products.find((p) => p.id === detail.productoId)!;
-      // Usa el precio enviado por el frontend (precio por variante/talla);
-      // si no viene, cae al precio base del producto.
-      const precio = detail.precioUnitario ?? Number(product.precio);
+      const variante = elegir(detail);
+      // Precio pactado por un vendedor en el ERP; si no viene, el de la
+      // variante y, si esta no tiene precio propio, el del producto.
+      const precio = detail.precioUnitario ?? (variante.precio > 0 ? variante.precio : Number(product.precio));
       const tipoDescuento = detail.omitirDescuento ? 'SIN_DESCUENTO' : (product.tipoDescuento ?? 'SIN_DESCUENTO');
       const valorDescuento = detail.omitirDescuento ? 0 : Number(product.valorDescuento ?? 0);
       return OrderItem.create(
         product.id!,
-        detail.tallaId,
-        detail.colorId,
+        variante.tallaId,
+        variante.colorId,
         detail.cantidad,
         precio,
         tipoDescuento,
@@ -46,7 +69,7 @@ export class OrdersService {
       );
     });
 
-    // 3. Crear la entidad Order (calcula subtotales automáticamente)
+    // 4. Crear la entidad Order (calcula subtotales automáticamente)
     const order = new Order(
       dto.clienteId,
       dto.usuarioId ?? null,
@@ -61,7 +84,7 @@ export class OrdersService {
       dto.fechaEntrega ?? null,
     );
 
-    // 4. Aplicar cupón si existe
+    // 5. Aplicar cupón si existe
     if (dto.cuponCodigo) {
       const coupon = await this.couponRepository.findByCode(dto.cuponCodigo);
       if (!coupon) throw new BadRequestException('El código de cupón no existe.');
@@ -72,10 +95,10 @@ export class OrdersService {
       }
     }
 
-    // 5. Aplicar impuestos (0 por ahora)
-    order.addTaxes(0);
+    // 6. Desglosar el IGV incluido en el total
+    order.desglosarIgv(IGV);
 
-    // 6. Persistir (el repositorio valida stock y descuenta inventario en transacción)
+    // 7. Persistir (el repositorio valida stock y descuenta inventario en transacción)
     return this.orderRepository.save(order);
   }
 

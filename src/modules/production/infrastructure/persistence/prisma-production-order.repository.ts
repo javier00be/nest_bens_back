@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from 'src/prisma/prisma.service';
+import { moverStock } from 'src/prisma/mover-stock';
 import { ProductionOrderRepository } from '../../domain/production-order.repository';
 import { ProductionOrder } from '../../domain/production-order.entity';
 
@@ -84,10 +85,13 @@ export class PrismaProductionOrderRepository implements ProductionOrderRepositor
       // 3. Descontar materiales del stock de artículos
       for (const item of orden.producto.receta) {
         const necesario = Number(item.cantidad) * cantidadProducida;
-        await tx.articulo.update({
-          where: { id: item.articuloId },
+        const { count } = await tx.articulo.updateMany({
+          where: { id: item.articuloId, cantidad: { gte: necesario } },
           data: { cantidad: { decrement: necesario } },
         });
+        if (count === 0) {
+          throw new BadRequestException(`Material insuficiente: "${item.articulo.nombre}".`);
+        }
       }
 
       // 4. Agregar stock al inventario de la variante producida
@@ -100,24 +104,7 @@ export class PrismaProductionOrderRepository implements ProductionOrderRepositor
       });
 
       if (inventario) {
-        const stockAntes = inventario.stock;
-        const stockDespues = stockAntes + cantidadProducida;
-
-        await tx.inventario.update({
-          where: { id: inventario.id },
-          data: { stock: stockDespues },
-        });
-
-        await tx.movimientoInventario.create({
-          data: {
-            inventarioId: inventario.id,
-            tipo: 'INGRESO',
-            cantidad: cantidadProducida,
-            stockAntes,
-            stockDespues,
-            referencia: `PRODUCCION-${id}`,
-          },
-        });
+        await moverStock(tx, inventario.id, cantidadProducida, 'INGRESO', `PRODUCCION-${id}`);
       }
 
       // 5. Cerrar la orden de producción
