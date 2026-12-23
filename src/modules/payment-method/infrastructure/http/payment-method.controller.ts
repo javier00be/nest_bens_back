@@ -3,7 +3,7 @@ import { Controller, Get, Post, Body, Patch, Param, Delete } from '@nestjs/commo
 import { PaymentMethodService } from '../../application/payment-method.service';
 import { CreatePaymentMethodDto } from './dto/create-payment-method.dto';
 import { UpdatePaymentMethodDto } from './dto/update-payment-method.dto';
-import { ErpAccess } from '../../../../common/decorators/roles.decorator';
+import { ErpAccess, Roles } from '../../../../common/decorators/roles.decorator';
 
 @ApiTags('Payment-method')
 @ApiBearerAuth()
@@ -17,6 +17,9 @@ export class PaymentMethodController {
     return this.paymentMethodService.create(createPaymentMethodDto);
   }
 
+  // El checkout de la tienda (web y app) necesita listar los medios de pago
+  // para que el cliente elija uno; crear, editar y borrar siguen solo en el ERP.
+  @Roles('ADMINISTRADOR', 'VENDEDOR', 'CLIENTE')
   @Get()
   findAll() {
     return this.paymentMethodService.findAll();
