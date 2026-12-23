@@ -556,3 +556,25 @@ enum EstadoProduccion {
   COMPLETADO     // Producción finalizada, stock actualizado
   CANCELADO      // Orden cancelada
 }
+
+// ─── Bloques editables del inicio de la tienda ───────────────────────────────
+// ANUNCIO: mensajes de la barra superior (ej. "Envío gratis desde S/150").
+// BENEFICIO: tarjetas con ícono bajo el banner principal (ej. "30 días de cambios").
+enum TipoBloqueInicio {
+  ANUNCIO
+  BENEFICIO
+}
+
+model BloqueInicio {
+  id          Int              @id @default(autoincrement())
+  tipo        TipoBloqueInicio
+  titulo      String           @db.VarChar(120)
+  descripcion String?          @db.VarChar(200)
+  icono       String?          @db.VarChar(40)  // Nombre de ícono de una lista fija del front
+  orden       Int              @default(0)
+  activo      Boolean          @default(true)
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  @@index([tipo, activo, orden])
+}
