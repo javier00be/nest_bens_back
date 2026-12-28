@@ -1,7 +1,14 @@
-import { IsString, IsOptional, IsBoolean, IsNumber } from 'class-validator';
+import {
+  IsString,
+  IsOptional,
+  IsBoolean,
+  IsNumber,
+  MaxLength,
+} from 'class-validator';
 
 export class CreateBannerDto {
   @IsString()
+  @MaxLength(255)
   titulo: string;
 
   @IsOptional()
@@ -10,6 +17,7 @@ export class CreateBannerDto {
 
   @IsOptional()
   @IsString()
+  @MaxLength(255)
   tag?: string;
 
   @IsString()
@@ -17,10 +25,12 @@ export class CreateBannerDto {
 
   @IsOptional()
   @IsString()
+  @MaxLength(255)
   linkUrl?: string;
 
   @IsOptional()
   @IsString()
+  @MaxLength(100)
   botonTexto?: string;
 
   @IsOptional()
@@ -35,6 +45,7 @@ export class CreateBannerDto {
 export class UpdateBannerDto {
   @IsOptional()
   @IsString()
+  @MaxLength(255)
   titulo?: string;
 
   @IsOptional()
@@ -43,6 +54,7 @@ export class UpdateBannerDto {
 
   @IsOptional()
   @IsString()
+  @MaxLength(255)
   tag?: string;
 
   @IsOptional()
@@ -51,10 +63,12 @@ export class UpdateBannerDto {
 
   @IsOptional()
   @IsString()
+  @MaxLength(255)
   linkUrl?: string;
 
   @IsOptional()
   @IsString()
+  @MaxLength(100)
   botonTexto?: string;
 
   @IsOptional()

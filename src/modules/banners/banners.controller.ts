@@ -12,6 +12,7 @@ import {
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 import { BannersService, SectionsConfig } from './banners.service';
 import { CreateBannerDto, UpdateBannerDto } from './dto/banner.dto';
+import { LookDto, TallerDto } from './dto/contenido.dto';
 import { Public } from '../../common/decorators/public.decorator';
 import { ErpAccess } from '../../common/decorators/roles.decorator';
 
@@ -34,6 +35,12 @@ export class BannersController {
     return this.bannersService.getSectionsConfig();
   }
 
+  @Public()
+  @Get('contenido')
+  getContenido() {
+    return this.bannersService.getContenido();
+  }
+
   // ─── Rutas de Administración (ERP) ───────────────────────────────────────
 
   @ApiBearerAuth()
@@ -48,6 +55,20 @@ export class BannersController {
   @Put('sections')
   updateSections(@Body() config: Partial<SectionsConfig>) {
     return this.bannersService.updateSectionsConfig(config);
+  }
+
+  @ApiBearerAuth()
+  @ErpAccess()
+  @Put('contenido/look')
+  updateLook(@Body() dto: LookDto) {
+    return this.bannersService.updateLook(dto);
+  }
+
+  @ApiBearerAuth()
+  @ErpAccess()
+  @Put('contenido/taller')
+  updateTaller(@Body() dto: TallerDto) {
+    return this.bannersService.updateTaller(dto);
   }
 
   @ApiBearerAuth()

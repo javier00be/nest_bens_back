@@ -1,6 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from 'src/prisma/prisma.service';
-import { ReviewRepository, ReviewStats } from '../../domain/review.repository';
+import {
+  ResenasRecientes,
+  ReviewRepository,
+  ReviewStats,
+} from '../../domain/review.repository';
 import { Review } from '../../domain/review.entity';
 
 @Injectable()
@@ -64,6 +68,48 @@ export class PrismaReviewRepository implements ReviewRepository {
     });
 
     return created;
+  }
+
+  async findRecientes(limit: number): Promise<ResenasRecientes> {
+    const where = { producto: { estado: 'ACTIVO' as const } };
+    const [filas, totales] = await Promise.all([
+      this.prisma.resena.findMany({
+        where,
+        orderBy: { createdAt: 'desc' },
+        take: limit,
+        include: {
+          cliente: { select: { nombre: true, apellido: true } },
+          producto: { select: { id: true, nombre: true, imagenes: true } },
+        },
+      }),
+      this.prisma.resena.aggregate({
+        where,
+        _avg: { calificacion: true },
+        _count: true,
+      }),
+    ]);
+    const promedio = totales._avg.calificacion;
+
+    return {
+      promedio: promedio === null ? null : Number(promedio.toFixed(1)),
+      total: totales._count,
+      resenas: filas.map((r) => {
+        const inicial = r.cliente.apellido.trim().charAt(0);
+        const imagenes = r.producto.imagenes as string[] | null;
+        return {
+          id: r.id,
+          calificacion: r.calificacion,
+          comentario: r.comentario,
+          autor: `${r.cliente.nombre}${inicial ? ` ${inicial}.` : ''}`,
+          createdAt: r.createdAt,
+          producto: {
+            id: r.producto.id,
+            nombre: r.producto.nombre,
+            imagen: imagenes?.[0] ?? null,
+          },
+        };
+      }),
+    };
   }
 
   async findByProductId(productoId: number): Promise<ReviewStats> {

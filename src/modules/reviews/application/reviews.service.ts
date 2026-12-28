@@ -5,6 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import type {
+  ResenasRecientes,
   ReviewRepository,
   ReviewStats,
 } from '../domain/review.repository';
@@ -20,6 +21,10 @@ export class ReviewsService {
 
   async getReviewsForProduct(productId: number): Promise<ReviewStats> {
     return this.repo.findByProductId(productId);
+  }
+
+  getRecientes(limit = 9): Promise<ResenasRecientes> {
+    return this.repo.findRecientes(Math.min(Math.max(limit, 1), 20));
   }
 
   async createReview(usuarioId: number, dto: CreateReviewDto): Promise<Review> {

@@ -1,11 +1,13 @@
 import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
 import {
   Controller,
+  DefaultValuePipe,
   Get,
   Post,
   Body,
   Param,
   ParseIntPipe,
+  Query,
   Request,
 } from '@nestjs/common';
 import { ReviewsService } from '../../application/reviews.service';
@@ -26,6 +28,15 @@ export class ReviewsController {
   @Get('product/:productId')
   getReviewsForProduct(@Param('productId', ParseIntPipe) productId: number) {
     return this.reviewsService.getReviewsForProduct(productId);
+  }
+
+  @Public()
+  @ApiOperation({ summary: 'Últimas reseñas de la tienda y promedio general' })
+  @Get('recientes')
+  getRecientes(
+    @Query('limit', new DefaultValuePipe(9), ParseIntPipe) limit: number,
+  ) {
+    return this.reviewsService.getRecientes(limit);
   }
 
   @ApiBearerAuth()
