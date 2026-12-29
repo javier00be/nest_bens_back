@@ -26,7 +26,13 @@ async function bootstrap() {
   app.setGlobalPrefix('api');
 
   // Habilitar CORS para permitir peticiones del frontend (ej. localhost:5173)
-  app.enableCors();
+  // CORS_ORIGINS: dominios del front separados por coma (ej. https://bens.pages.dev).
+  // Sin la variable se acepta cualquier origen, como en desarrollo.
+  const origins = (process.env.CORS_ORIGINS ?? '')
+    .split(',')
+    .map((o) => o.trim())
+    .filter(Boolean);
+  app.enableCors(origins.length ? { origin: origins } : undefined);
 
   // Habilitar ValidationPipe de manera global
   app.useGlobalPipes(
