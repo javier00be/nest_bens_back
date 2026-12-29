@@ -19,11 +19,14 @@ ENV NODE_ENV=production
 COPY --from=build /app/package.json ./
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
-COPY --from=build /app/prisma ./prisma
+COPY --from=build --chown=node:node /app/prisma ./prisma
 COPY --from=build /app/prisma.config.ts ./
+COPY --from=build /app/scripts ./scripts
 
 USER node
 EXPOSE 3000
 
-# Aplica las migraciones pendientes y arranca la API (PORT lo pone Railway)
-CMD ["sh", "-c", "npx prisma migrate deploy && node dist/main"]
+# Al arrancar: corrige mayúsculas en las migraciones (hechas en Windows), aplica
+# las pendientes, crea el primer admin / datos base si corresponde y arranca la API.
+# PORT lo pone Railway.
+CMD ["sh", "-c", "node scripts/fix-migration-case.mjs && npx prisma migrate deploy && node scripts/bootstrap.mjs && node dist/main"]
