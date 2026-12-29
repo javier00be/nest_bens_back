@@ -1,4 +1,12 @@
-import { IsString, IsOptional, IsBoolean, IsNumber } from 'class-validator';
+import {
+  IsString,
+  IsOptional,
+  IsBoolean,
+  IsNumber,
+  IsIn,
+} from 'class-validator';
+import { BANNER_UBICACIONES } from '../banner-ubicacion';
+import type { BannerUbicacion } from '../banner-ubicacion';
 
 export class CreateBannerDto {
   @IsString()
@@ -30,6 +38,10 @@ export class CreateBannerDto {
   @IsOptional()
   @IsBoolean()
   activo?: boolean;
+
+  @IsOptional()
+  @IsIn(BANNER_UBICACIONES)
+  ubicacion?: BannerUbicacion;
 }
 
 export class UpdateBannerDto {
@@ -64,4 +76,8 @@ export class UpdateBannerDto {
   @IsOptional()
   @IsBoolean()
   activo?: boolean;
+
+  @IsOptional()
+  @IsIn(BANNER_UBICACIONES)
+  ubicacion?: BannerUbicacion;
 }

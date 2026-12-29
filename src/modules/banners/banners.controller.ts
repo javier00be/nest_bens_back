@@ -8,9 +8,12 @@ import {
   Body,
   Param,
   ParseIntPipe,
+  Query,
 } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 import { BannersService, SectionsConfig } from './banners.service';
+import { BANNER_UBICACIONES } from './banner-ubicacion';
+import type { BannerUbicacion } from './banner-ubicacion';
 import { CreateBannerDto, UpdateBannerDto } from './dto/banner.dto';
 import { Public } from '../../common/decorators/public.decorator';
 import { ErpAccess } from '../../common/decorators/roles.decorator';
@@ -22,10 +25,16 @@ export class BannersController {
 
   // ─── Rutas Públicas (Ecommerce) ──────────────────────────────────────────
 
+  // Sin ?ubicacion devuelve solo el carrusel, como antes, para no mezclar las franjas.
   @Public()
   @Get()
-  findActive() {
-    return this.bannersService.findAll(true);
+  findActive(@Query('ubicacion') ubicacion?: string) {
+    const u = (BANNER_UBICACIONES as readonly string[]).includes(
+      ubicacion ?? '',
+    )
+      ? (ubicacion as BannerUbicacion)
+      : 'CARRUSEL';
+    return this.bannersService.findAll(true, u);
   }
 
   @Public()

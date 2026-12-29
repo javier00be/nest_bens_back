@@ -2,6 +2,7 @@ import { Injectable, OnModuleInit } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CloudinaryService } from '../cloudinary/cloudinary.service';
 import { CreateBannerDto, UpdateBannerDto } from './dto/banner.dto';
+import type { BannerUbicacion } from './banner-ubicacion';
 
 export interface BannerItem {
   id: number;
@@ -13,9 +14,34 @@ export interface BannerItem {
   botonTexto: string;
   orden: number;
   activo: boolean | number;
+  ubicacion: BannerUbicacion;
   createdAt: Date;
   updatedAt: Date;
 }
+
+const FRANJAS_INICIALES = [
+  {
+    tag: 'SASTRERÍA',
+    titulo: 'Colección Formal',
+    imagenUrl:
+      'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=1600&auto=format&fit=crop&q=80',
+    orden: 1,
+  },
+  {
+    tag: 'ACCESORIOS',
+    titulo: 'Edición Cuero',
+    imagenUrl:
+      'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=1600&auto=format&fit=crop&q=80',
+    orden: 2,
+  },
+  {
+    tag: 'TEMPORADA',
+    titulo: 'Colección Casual',
+    imagenUrl:
+      'https://images.unsplash.com/photo-1602810318383-e386cc2a3ccf?w=1600&auto=format&fit=crop&q=80',
+    orden: 3,
+  },
+];
 
 export interface SectionsConfig {
   hero: boolean;
@@ -44,7 +70,10 @@ export class BannersService implements OnModuleInit {
     await this.ensureTablesExist();
   }
 
+  private tablesReady = false;
+
   async ensureTablesExist() {
+    if (this.tablesReady) return;
     try {
       // MariaDB/MySQL compatible syntax
       await this.prisma.$executeRawUnsafe(`
@@ -129,8 +158,40 @@ export class BannersService implements OnModuleInit {
           );
         }
       }
+
+      await this.ensureUbicacion();
+      this.tablesReady = true;
     } catch (error) {
       console.error('Error al inicializar tablas de banners:', error);
+    }
+  }
+
+  /** Agrega la columna ubicacion si falta y crea las franjas iniciales una sola vez. */
+  private async ensureUbicacion() {
+    const cols = await this.prisma.$queryRawUnsafe<{ total: bigint }[]>(
+      `SELECT COUNT(*) AS total FROM information_schema.COLUMNS
+       WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'Banner' AND COLUMN_NAME = 'ubicacion'`,
+    );
+    if (Number(cols[0]?.total ?? 0) === 0) {
+      await this.prisma.$executeRawUnsafe(
+        "ALTER TABLE Banner ADD COLUMN ubicacion VARCHAR(20) NOT NULL DEFAULT 'CARRUSEL'",
+      );
+    }
+
+    const franjas = await this.prisma.$queryRawUnsafe<{ total: bigint }[]>(
+      "SELECT COUNT(*) AS total FROM Banner WHERE ubicacion = 'FRANJA'",
+    );
+    if (Number(franjas[0]?.total ?? 0) === 0) {
+      for (const f of FRANJAS_INICIALES) {
+        await this.prisma.$executeRawUnsafe(
+          `INSERT INTO Banner (tag, titulo, subtitulo, imagenUrl, linkUrl, botonTexto, orden, activo, ubicacion)
+           VALUES (?, ?, '', ?, '/catalog', 'Ver colección', ?, 1, 'FRANJA')`,
+          f.tag,
+          f.titulo,
+          f.imagenUrl,
+          f.orden,
+        );
+      }
     }
   }
 
@@ -150,12 +211,22 @@ export class BannersService implements OnModuleInit {
     return imagen;
   }
 
-  async findAll(onlyActive: boolean = false): Promise<BannerItem[]> {
+  async findAll(
+    onlyActive: boolean = false,
+    ubicacion?: BannerUbicacion,
+  ): Promise<BannerItem[]> {
     await this.ensureTablesExist();
-    const query = onlyActive
-      ? 'SELECT * FROM Banner WHERE activo = 1 ORDER BY orden ASC, id ASC'
-      : 'SELECT * FROM Banner ORDER BY orden ASC, id ASC';
-    return this.prisma.$queryRawUnsafe<BannerItem[]>(query);
+    const where: string[] = [];
+    const params: string[] = [];
+    if (onlyActive) where.push('activo = 1');
+    if (ubicacion) {
+      where.push('ubicacion = ?');
+      params.push(ubicacion);
+    }
+    const query = `SELECT * FROM Banner${
+      where.length ? ` WHERE ${where.join(' AND ')}` : ''
+    } ORDER BY orden ASC, id ASC`;
+    return this.prisma.$queryRawUnsafe<BannerItem[]>(query, ...params);
   }
 
   async findOne(id: number): Promise<BannerItem | null> {
@@ -173,8 +244,8 @@ export class BannersService implements OnModuleInit {
     const activoVal = dto.activo !== undefined ? (dto.activo ? 1 : 0) : 1;
 
     await this.prisma.$executeRawUnsafe(
-      `INSERT INTO Banner (tag, titulo, subtitulo, imagenUrl, linkUrl, botonTexto, orden, activo)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO Banner (tag, titulo, subtitulo, imagenUrl, linkUrl, botonTexto, orden, activo, ubicacion)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       dto.tag ?? 'COLECCIÓN',
       dto.titulo,
       dto.subtitulo ?? '',
@@ -183,6 +254,7 @@ export class BannersService implements OnModuleInit {
       dto.botonTexto ?? 'Ver colección',
       dto.orden ?? 0,
       activoVal,
+      dto.ubicacion ?? 'CARRUSEL',
     );
 
     // Obtener el último insertado
@@ -214,7 +286,8 @@ export class BannersService implements OnModuleInit {
            linkUrl = ?,
            botonTexto = ?,
            orden = ?,
-           activo = ?
+           activo = ?,
+           ubicacion = ?
        WHERE id = ?`,
       dto.tag !== undefined ? dto.tag : current.tag,
       dto.titulo !== undefined ? dto.titulo : current.titulo,
@@ -224,6 +297,7 @@ export class BannersService implements OnModuleInit {
       dto.botonTexto !== undefined ? dto.botonTexto : current.botonTexto,
       dto.orden !== undefined ? dto.orden : current.orden,
       activoVal,
+      dto.ubicacion ?? current.ubicacion ?? 'CARRUSEL',
       id,
     );
 
