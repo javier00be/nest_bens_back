@@ -24,7 +24,7 @@ export class CreateItemDto {
 
   @IsNumber()
   @IsNotEmpty()
-  @Min(1)
+  @Min(0)
   cantidad: number;
 
   @IsNumber()
