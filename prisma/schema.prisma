@@ -578,3 +578,26 @@ model BloqueInicio {
 
   @@index([tipo, activo, orden])
 }
+
+// ─── Carrusel del inicio ─────────────────────────────────────────────────────
+model Banner {
+  id         Int      @id @default(autoincrement())
+  tag        String?  @default("COLECCION") @db.VarChar(255)
+  titulo     String   @db.VarChar(255)
+  subtitulo  String?  @db.Text
+  imagenUrl  String   @db.Text
+  linkUrl    String?  @default("/catalog") @db.VarChar(255)
+  botonTexto String?  @default("Ver coleccion") @db.VarChar(100)
+  orden      Int?     @default(0)
+  activo     Boolean? @default(true)
+  createdAt  DateTime @default(now()) @db.Timestamp(0)
+  updatedAt  DateTime @default(now()) @updatedAt @db.Timestamp(0)
+}
+
+// Contenido del inicio en JSON. Claves: "sections", "look" y "taller".
+model HomeConfig {
+  id        Int      @id @default(autoincrement())
+  key       String   @unique(map: "key") @db.VarChar(100)
+  value     Json
+  updatedAt DateTime @default(now()) @updatedAt @db.Timestamp(0)
+}

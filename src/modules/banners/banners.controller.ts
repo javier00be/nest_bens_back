@@ -8,13 +8,11 @@ import {
   Body,
   Param,
   ParseIntPipe,
-  Query,
 } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 import { BannersService, SectionsConfig } from './banners.service';
-import { BANNER_UBICACIONES } from './banner-ubicacion';
-import type { BannerUbicacion } from './banner-ubicacion';
 import { CreateBannerDto, UpdateBannerDto } from './dto/banner.dto';
+import { LookDto, TallerDto } from './dto/contenido.dto';
 import { Public } from '../../common/decorators/public.decorator';
 import { ErpAccess } from '../../common/decorators/roles.decorator';
 
@@ -25,22 +23,22 @@ export class BannersController {
 
   // ─── Rutas Públicas (Ecommerce) ──────────────────────────────────────────
 
-  // Sin ?ubicacion devuelve solo el carrusel, como antes, para no mezclar las franjas.
   @Public()
   @Get()
-  findActive(@Query('ubicacion') ubicacion?: string) {
-    const u = (BANNER_UBICACIONES as readonly string[]).includes(
-      ubicacion ?? '',
-    )
-      ? (ubicacion as BannerUbicacion)
-      : 'CARRUSEL';
-    return this.bannersService.findAll(true, u);
+  findActive() {
+    return this.bannersService.findAll(true);
   }
 
   @Public()
   @Get('sections')
   getSectionsConfig() {
     return this.bannersService.getSectionsConfig();
+  }
+
+  @Public()
+  @Get('contenido')
+  getContenido() {
+    return this.bannersService.getContenido();
   }
 
   // ─── Rutas de Administración (ERP) ───────────────────────────────────────
@@ -57,6 +55,20 @@ export class BannersController {
   @Put('sections')
   updateSections(@Body() config: Partial<SectionsConfig>) {
     return this.bannersService.updateSectionsConfig(config);
+  }
+
+  @ApiBearerAuth()
+  @ErpAccess()
+  @Put('contenido/look')
+  updateLook(@Body() dto: LookDto) {
+    return this.bannersService.updateLook(dto);
+  }
+
+  @ApiBearerAuth()
+  @ErpAccess()
+  @Put('contenido/taller')
+  updateTaller(@Body() dto: TallerDto) {
+    return this.bannersService.updateTaller(dto);
   }
 
   @ApiBearerAuth()

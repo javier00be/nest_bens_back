@@ -1,8 +1,12 @@
-import { Injectable, OnModuleInit } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CloudinaryService } from '../cloudinary/cloudinary.service';
 import { CreateBannerDto, UpdateBannerDto } from './dto/banner.dto';
-import type { BannerUbicacion } from './banner-ubicacion';
+import { LookDto, TallerDto } from './dto/contenido.dto';
 
 export interface BannerItem {
   id: number;
@@ -14,223 +18,63 @@ export interface BannerItem {
   botonTexto: string;
   orden: number;
   activo: boolean | number;
-  ubicacion: BannerUbicacion;
   createdAt: Date;
   updatedAt: Date;
 }
-
-const FRANJAS_INICIALES = [
-  {
-    tag: 'SASTRERÍA',
-    titulo: 'Colección Formal',
-    imagenUrl:
-      'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=1600&auto=format&fit=crop&q=80',
-    orden: 1,
-  },
-  {
-    tag: 'ACCESORIOS',
-    titulo: 'Edición Cuero',
-    imagenUrl:
-      'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=1600&auto=format&fit=crop&q=80',
-    orden: 2,
-  },
-  {
-    tag: 'TEMPORADA',
-    titulo: 'Colección Casual',
-    imagenUrl:
-      'https://images.unsplash.com/photo-1602810318383-e386cc2a3ccf?w=1600&auto=format&fit=crop&q=80',
-    orden: 3,
-  },
-];
 
 export interface SectionsConfig {
   hero: boolean;
   beneficios: boolean;
   categorias: boolean;
+  descuentos: boolean;
+  topVentas: boolean;
   masVendidos: boolean;
-  bannerPromo: boolean;
+  look: boolean;
+  taller: boolean;
+  resenas: boolean;
 }
 
 const DEFAULT_SECTIONS: SectionsConfig = {
   hero: true,
   beneficios: true,
   categorias: true,
+  descuentos: true,
+  topVentas: true,
   masVendidos: true,
-  bannerPromo: true,
+  look: true,
+  taller: true,
+  resenas: true,
 };
 
 @Injectable()
-export class BannersService implements OnModuleInit {
+export class BannersService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly cloudinaryService: CloudinaryService,
   ) {}
 
-  async onModuleInit() {
-    await this.ensureTablesExist();
-  }
-
-  private tablesReady = false;
-
-  async ensureTablesExist() {
-    if (this.tablesReady) return;
-    try {
-      // MariaDB/MySQL compatible syntax
-      await this.prisma.$executeRawUnsafe(`
-        CREATE TABLE IF NOT EXISTS Banner (
-          id INT AUTO_INCREMENT PRIMARY KEY,
-          tag VARCHAR(255) DEFAULT 'COLECCION',
-          titulo VARCHAR(255) NOT NULL,
-          subtitulo TEXT,
-          imagenUrl TEXT NOT NULL,
-          linkUrl VARCHAR(255) DEFAULT '/catalog',
-          botonTexto VARCHAR(100) DEFAULT 'Ver coleccion',
-          orden INT DEFAULT 0,
-          activo TINYINT(1) DEFAULT 1,
-          createdAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-          updatedAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-        )
-      `);
-
-      await this.prisma.$executeRawUnsafe(`
-        CREATE TABLE IF NOT EXISTS HomeConfig (
-          id INT AUTO_INCREMENT PRIMARY KEY,
-          \`key\` VARCHAR(100) UNIQUE NOT NULL,
-          value JSON NOT NULL,
-          updatedAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-        )
-      `);
-
-      // Verificar si hay banners iniciales
-      const countRes = await this.prisma.$queryRawUnsafe<{ total: bigint }[]>(
-        'SELECT COUNT(*) as total FROM Banner',
-      );
-      const total = Number(countRes[0]?.total ?? 0);
-
-      if (total === 0) {
-        const initialBanners = [
-          {
-            tag: 'PURPOSE COLLECTION 2026',
-            titulo: 'PURPOSE EDITION',
-            subtitulo:
-              'Inspirada en la fe, el propósito y la elegancia moderna. Diseñada para destacar con distinción.',
-            imagenUrl:
-              'https://images.unsplash.com/photo-1594938298603-c8148c4dae35?w=1600&auto=format&fit=crop&q=80',
-            linkUrl: '/catalog',
-            botonTexto: 'Ver colección',
-            orden: 1,
-          },
-          {
-            tag: 'NUEVA TEMPORADA',
-            titulo: 'CAMISERÍA EN LINO ITALIANO',
-            subtitulo:
-              'Frescura, ligereza y confección artesanal peruana en cortes Slim y Cuello Nerú.',
-            imagenUrl:
-              'https://images.unsplash.com/photo-1602810318383-e386cc2a3ccf?w=1600&auto=format&fit=crop&q=80',
-            linkUrl: '/catalog',
-            botonTexto: 'Explorar camisas',
-            orden: 2,
-          },
-          {
-            tag: 'OFERTAS EXCLUSIVAS',
-            titulo: 'URBAN DENIM & CASUAL',
-            subtitulo:
-              'Pantalones chinos, drill stretch y chaquetas de alto impacto con hasta 30% de descuento.',
-            imagenUrl:
-              'https://images.unsplash.com/photo-1542272604-780c96856592?w=1600&auto=format&fit=crop&q=80',
-            linkUrl: '/catalog',
-            botonTexto: 'Comprar ahora',
-            orden: 3,
-          },
-        ];
-
-        for (const b of initialBanners) {
-          await this.prisma.$executeRawUnsafe(
-            `INSERT INTO Banner (tag, titulo, subtitulo, imagenUrl, linkUrl, botonTexto, orden, activo)
-             VALUES (?, ?, ?, ?, ?, ?, ?, 1)`,
-            b.tag,
-            b.titulo,
-            b.subtitulo,
-            b.imagenUrl,
-            b.linkUrl,
-            b.botonTexto,
-            b.orden,
-          );
-        }
-      }
-
-      await this.ensureUbicacion();
-      this.tablesReady = true;
-    } catch (error) {
-      console.error('Error al inicializar tablas de banners:', error);
-    }
-  }
-
-  /** Agrega la columna ubicacion si falta y crea las franjas iniciales una sola vez. */
-  private async ensureUbicacion() {
-    const cols = await this.prisma.$queryRawUnsafe<{ total: bigint }[]>(
-      `SELECT COUNT(*) AS total FROM information_schema.COLUMNS
-       WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'Banner' AND COLUMN_NAME = 'ubicacion'`,
-    );
-    if (Number(cols[0]?.total ?? 0) === 0) {
-      await this.prisma.$executeRawUnsafe(
-        "ALTER TABLE Banner ADD COLUMN ubicacion VARCHAR(20) NOT NULL DEFAULT 'CARRUSEL'",
-      );
-    }
-
-    const franjas = await this.prisma.$queryRawUnsafe<{ total: bigint }[]>(
-      "SELECT COUNT(*) AS total FROM Banner WHERE ubicacion = 'FRANJA'",
-    );
-    if (Number(franjas[0]?.total ?? 0) === 0) {
-      for (const f of FRANJAS_INICIALES) {
-        await this.prisma.$executeRawUnsafe(
-          `INSERT INTO Banner (tag, titulo, subtitulo, imagenUrl, linkUrl, botonTexto, orden, activo, ubicacion)
-           VALUES (?, ?, '', ?, '/catalog', 'Ver colección', ?, 1, 'FRANJA')`,
-          f.tag,
-          f.titulo,
-          f.imagenUrl,
-          f.orden,
-        );
-      }
-    }
-  }
-
+  /** Sube la foto si llega en base64. Avisa si falla, en vez de guardar una imagen rota. */
   private async processImage(imagen: string): Promise<string> {
-    if (
-      imagen &&
-      typeof imagen === 'string' &&
-      imagen.startsWith('data:image')
-    ) {
-      try {
-        const res = await this.cloudinaryService.uploadBase64(imagen);
-        return 'secure_url' in res ? (res.secure_url as string) : imagen;
-      } catch (err) {
-        console.error('Error subiendo imagen de banner a Cloudinary:', err);
-      }
+    if (!imagen.startsWith('data:')) return imagen;
+    try {
+      const res = await this.cloudinaryService.uploadBase64(imagen);
+      if ('secure_url' in res) return res.secure_url as string;
+    } catch (err) {
+      console.error('Error subiendo imagen del inicio a Cloudinary:', err);
     }
-    return imagen;
+    throw new BadRequestException(
+      'No se pudo subir la foto. Inténtalo otra vez.',
+    );
   }
 
-  async findAll(
-    onlyActive: boolean = false,
-    ubicacion?: BannerUbicacion,
-  ): Promise<BannerItem[]> {
-    await this.ensureTablesExist();
-    const where: string[] = [];
-    const params: string[] = [];
-    if (onlyActive) where.push('activo = 1');
-    if (ubicacion) {
-      where.push('ubicacion = ?');
-      params.push(ubicacion);
-    }
-    const query = `SELECT * FROM Banner${
-      where.length ? ` WHERE ${where.join(' AND ')}` : ''
-    } ORDER BY orden ASC, id ASC`;
-    return this.prisma.$queryRawUnsafe<BannerItem[]>(query, ...params);
+  async findAll(onlyActive: boolean = false): Promise<BannerItem[]> {
+    const query = onlyActive
+      ? 'SELECT * FROM Banner WHERE activo = 1 ORDER BY orden ASC, id ASC'
+      : 'SELECT * FROM Banner ORDER BY orden ASC, id ASC';
+    return this.prisma.$queryRawUnsafe<BannerItem[]>(query);
   }
 
   async findOne(id: number): Promise<BannerItem | null> {
-    await this.ensureTablesExist();
     const rows = await this.prisma.$queryRawUnsafe<BannerItem[]>(
       'SELECT * FROM Banner WHERE id = ? LIMIT 1',
       id,
@@ -239,13 +83,12 @@ export class BannersService implements OnModuleInit {
   }
 
   async create(dto: CreateBannerDto): Promise<BannerItem> {
-    await this.ensureTablesExist();
     const finalImage = await this.processImage(dto.imagenUrl);
     const activoVal = dto.activo !== undefined ? (dto.activo ? 1 : 0) : 1;
 
     await this.prisma.$executeRawUnsafe(
-      `INSERT INTO Banner (tag, titulo, subtitulo, imagenUrl, linkUrl, botonTexto, orden, activo, ubicacion)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO Banner (tag, titulo, subtitulo, imagenUrl, linkUrl, botonTexto, orden, activo)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
       dto.tag ?? 'COLECCIÓN',
       dto.titulo,
       dto.subtitulo ?? '',
@@ -254,7 +97,6 @@ export class BannersService implements OnModuleInit {
       dto.botonTexto ?? 'Ver colección',
       dto.orden ?? 0,
       activoVal,
-      dto.ubicacion ?? 'CARRUSEL',
     );
 
     // Obtener el último insertado
@@ -265,9 +107,8 @@ export class BannersService implements OnModuleInit {
   }
 
   async update(id: number, dto: UpdateBannerDto): Promise<BannerItem> {
-    await this.ensureTablesExist();
     const current = await this.findOne(id);
-    if (!current) throw new Error('Banner no encontrado');
+    if (!current) throw new NotFoundException('Banner no encontrado');
 
     let finalImage = current.imagenUrl;
     if (dto.imagenUrl && dto.imagenUrl !== current.imagenUrl) {
@@ -286,8 +127,7 @@ export class BannersService implements OnModuleInit {
            linkUrl = ?,
            botonTexto = ?,
            orden = ?,
-           activo = ?,
-           ubicacion = ?
+           activo = ?
        WHERE id = ?`,
       dto.tag !== undefined ? dto.tag : current.tag,
       dto.titulo !== undefined ? dto.titulo : current.titulo,
@@ -297,7 +137,6 @@ export class BannersService implements OnModuleInit {
       dto.botonTexto !== undefined ? dto.botonTexto : current.botonTexto,
       dto.orden !== undefined ? dto.orden : current.orden,
       activoVal,
-      dto.ubicacion ?? current.ubicacion ?? 'CARRUSEL',
       id,
     );
 
@@ -306,45 +145,89 @@ export class BannersService implements OnModuleInit {
   }
 
   async remove(id: number): Promise<{ success: boolean }> {
-    await this.ensureTablesExist();
     await this.prisma.$executeRawUnsafe('DELETE FROM Banner WHERE id = ?', id);
     return { success: true };
   }
 
+  /** Lee un valor JSON de HomeConfig; null si no existe. */
+  private async leerConfig<T>(key: string): Promise<T | null> {
+    const rows = await this.prisma.$queryRawUnsafe<{ value: string | T }[]>(
+      'SELECT value FROM HomeConfig WHERE `key` = ? LIMIT 1',
+      key,
+    );
+    const value = rows[0]?.value;
+    if (!value) return null;
+    return typeof value === 'string' ? (JSON.parse(value) as T) : value;
+  }
+
+  private async guardarConfig(key: string, value: unknown): Promise<void> {
+    const json = JSON.stringify(value);
+    await this.prisma.$executeRawUnsafe(
+      'INSERT INTO HomeConfig (`key`, value) VALUES (?, ?) ON DUPLICATE KEY UPDATE value = ?',
+      key,
+      json,
+      json,
+    );
+  }
+
   async getSectionsConfig(): Promise<SectionsConfig> {
-    await this.ensureTablesExist();
-    try {
-      const rows = await this.prisma.$queryRawUnsafe<
-        { value: string | Partial<SectionsConfig> }[]
-      >("SELECT value FROM HomeConfig WHERE `key` = 'sections' LIMIT 1");
-      if (rows && rows.length > 0 && rows[0].value) {
-        const parsed =
-          typeof rows[0].value === 'string'
-            ? (JSON.parse(rows[0].value) as Partial<SectionsConfig>)
-            : rows[0].value;
-        return { ...DEFAULT_SECTIONS, ...parsed };
-      }
-    } catch {
-      // fallback a defaults
+    const guardado = await this.leerConfig<Partial<SectionsConfig>>(
+      'sections',
+    ).catch(() => null);
+    // Solo las secciones vigentes: ignora claves de secciones que ya no existen
+    const config = { ...DEFAULT_SECTIONS };
+    for (const key of Object.keys(config) as (keyof SectionsConfig)[]) {
+      const valor = guardado?.[key];
+      if (typeof valor === 'boolean') config[key] = valor;
     }
-    return DEFAULT_SECTIONS;
+    return config;
   }
 
   async updateSectionsConfig(
     config: Partial<SectionsConfig>,
   ): Promise<SectionsConfig> {
-    await this.ensureTablesExist();
     const current = await this.getSectionsConfig();
-    const updated = { ...current, ...config };
-    const jsonStr = JSON.stringify(updated);
+    await this.guardarConfig('sections', { ...current, ...config });
+    return this.getSectionsConfig();
+  }
 
-    // MariaDB/MySQL: INSERT ... ON DUPLICATE KEY UPDATE
-    await this.prisma.$executeRawUnsafe(
-      "INSERT INTO HomeConfig (`key`, value) VALUES ('sections', ?) ON DUPLICATE KEY UPDATE value = ?",
-      jsonStr,
-      jsonStr,
-    );
+  /** Contenido de "Completa tu look" y "Hecho en nuestro taller". */
+  async getContenido() {
+    const [look, taller, producidas] = await Promise.all([
+      this.leerConfig<LookDto>('look'),
+      this.leerConfig<TallerDto>('taller'),
+      this.prisma.ordenProduccion.aggregate({
+        _sum: { cantidadProducida: true },
+        where: { estado: 'COMPLETADO' },
+      }),
+    ]);
+    return {
+      look,
+      taller,
+      prendasProducidas: producidas._sum.cantidadProducida ?? 0,
+    };
+  }
 
-    return updated;
+  async updateLook(dto: LookDto): Promise<LookDto> {
+    const activas = await this.prisma.producto.count({
+      where: { id: { in: dto.productoIds }, estado: 'ACTIVO' },
+    });
+    if (activas !== dto.productoIds.length) {
+      throw new BadRequestException(
+        'Alguna de las prendas elegidas ya no está activa.',
+      );
+    }
+    const look = { ...dto, imagenUrl: await this.processImage(dto.imagenUrl) };
+    await this.guardarConfig('look', look);
+    return look;
+  }
+
+  async updateTaller(dto: TallerDto): Promise<TallerDto> {
+    const taller = {
+      ...dto,
+      imagenUrl: await this.processImage(dto.imagenUrl),
+    };
+    await this.guardarConfig('taller', taller);
+    return taller;
   }
 }

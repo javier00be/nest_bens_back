@@ -51,3 +51,36 @@ describe('PrismaProductRepository.update()', () => {
     expect(tx.inventario.createMany).not.toHaveBeenCalled();
   });
 });
+
+describe('PrismaProductRepository.findBestSellers()', () => {
+  const conVentas = (ventas: { productoId: number }[]) => {
+    const prisma = {
+      detalle_Pedido: { groupBy: jest.fn().mockResolvedValue(ventas) },
+      producto: {
+        findMany: jest.fn().mockResolvedValue([{ id: 1 }, { id: 2 }]),
+      },
+    };
+    return { prisma, repo: new PrismaProductRepository(prisma as never) };
+  };
+
+  it('respeta el orden de ventas e ignora pedidos cancelados y prendas inactivas', async () => {
+    const { prisma, repo } = conVentas([{ productoId: 2 }, { productoId: 1 }]);
+    const res = await repo.findBestSellers(5);
+    expect(res.map((p) => p.id)).toEqual([2, 1]);
+    expect(prisma.detalle_Pedido.groupBy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        take: 5,
+        where: {
+          pedido: { estado: { not: 'CANCELADO' } },
+          producto: { estado: 'ACTIVO' },
+        },
+      }),
+    );
+  });
+
+  it('sin ventas no rellena con otras prendas', async () => {
+    const { prisma, repo } = conVentas([]);
+    expect(await repo.findBestSellers()).toEqual([]);
+    expect(prisma.producto.findMany).not.toHaveBeenCalled();
+  });
+});

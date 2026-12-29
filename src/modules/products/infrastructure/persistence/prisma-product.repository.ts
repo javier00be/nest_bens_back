@@ -240,55 +240,34 @@ export class PrismaProductRepository implements ProductRepository {
     }) as unknown as Product[];
   }
 
+  /** Prendas activas con más unidades pedidas. Solo incluye las que se vendieron. */
   async findBestSellers(limit: number = 8): Promise<Product[]> {
     const topSales = await this.prisma.detalle_Pedido.groupBy({
       by: ['productoId'],
+      where: {
+        pedido: { estado: { not: 'CANCELADO' } },
+        producto: { estado: 'ACTIVO' },
+      },
       _sum: { cantidad: true },
       orderBy: { _sum: { cantidad: 'desc' } },
       take: limit,
     });
+    if (topSales.length === 0) return [];
 
-    const topProductIds = topSales.map((s) => s.productoId);
+    const ids = topSales.map((s) => s.productoId);
+    const products = await this.prisma.producto.findMany({
+      where: { id: { in: ids } },
+      include: {
+        categoria: true,
+        marca: true,
+        colores: true,
+        inventarios: { include: { talla: true, color: true } },
+      },
+    });
 
-    let products: Product[] = [];
-    if (topProductIds.length > 0) {
-      const dbProducts = await this.prisma.producto.findMany({
-        where: { id: { in: topProductIds }, estado: 'ACTIVO' },
-        include: {
-          categoria: true,
-          marca: true,
-          colores: true,
-          inventarios: { include: { talla: true, color: true } },
-        },
-      });
-      products = topProductIds
-        .map((id) => dbProducts.find((p) => p.id === id))
-        .filter(Boolean) as unknown as Product[];
-    }
-
-    if (products.length < limit) {
-      const remainingLimit = limit - products.length;
-      const excludeIds = products
-        .map((p) => p.id)
-        .filter((id): id is number => typeof id === 'number');
-      const fallbackProducts = await this.prisma.producto.findMany({
-        where: {
-          ...(excludeIds.length > 0 ? { id: { notIn: excludeIds } } : {}),
-          estado: 'ACTIVO',
-        },
-        take: remainingLimit,
-        orderBy: [{ tipoDescuento: 'desc' }, { createdAt: 'desc' }],
-        include: {
-          categoria: true,
-          marca: true,
-          colores: true,
-          inventarios: { include: { talla: true, color: true } },
-        },
-      });
-      products = [...products, ...(fallbackProducts as unknown as Product[])];
-    }
-
-    return products;
+    return ids
+      .map((id) => products.find((p) => p.id === id))
+      .filter(Boolean) as unknown as Product[];
   }
 
   async findRelated(productId: number, limit: number = 8): Promise<Product[]> {
